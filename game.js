@@ -1,147 +1,183 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
-const today=()=>Math.floor((Date.now()-new Date().getTimezoneOffset()*60000)/86400000)
-const stamp=d=>new Date(d*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'UTC'})
-
-let day,p,run,time,playing,who,hold,record,rate=1,sound=false,audio,won=false,last=performance.now()
-const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
-function read(d){try{return JSON.parse(localStorage.getItem('valley2:'+d))||{tries:[]}}catch{return {tries:[]}}}
-function save(){try{localStorage.setItem('valley2:'+day,JSON.stringify(record))}catch{}}
-function beep(freq,dur=.12){
+const stamp=d=>new Date(d*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
+const delta=n=>(n>0?'+':'−')+Math.abs(n)+'s'
+const maxTries=3,records=new Map()
+let day,p,run,time,playing,who,hold,record,rate=1,sound=false,audio,last=performance.now(),lastRender=-100,phase='',pausedByMenu=false
+function read(d){
+ try{
+ let item=localStorage.getItem('bf-day:'+d)
+ if(item)return JSON.parse(item)
+ if(d===launch&&JSON.parse(localStorage.getItem('valley2:'+d))?.win)return {tries:['4:1'],win:true,legacy:true}
+ }catch{}
+ return records.get(d)||{tries:[],win:false}
+}
+function save(){
+ records.set(day,record)
+ try{localStorage.setItem('bf-day:'+day,JSON.stringify(record))}catch{}
+}
+function finished(){return record.win||record.tries.length>=maxTries}
+function streak(){
+ let d=day-(record.win?0:1),s=0
+ if(!record.win&&finished())return 0
+ while(read(d--).win)s++
+ return s
+}
+function beep(f,d=.14){
  if(!sound)return
  let o=audio.createOscillator(),v=audio.createGain()
- o.connect(v);v.connect(audio.destination);o.type='triangle';o.frequency.value=freq
- v.gain.setValueAtTime(.15,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+dur)
- o.start();o.stop(audio.currentTime+dur)
+ o.connect(v);v.connect(audio.destination);o.type='triangle';o.frequency.value=f
+ v.gain.setValueAtTime(.15,audio.currentTime);v.gain.exponentialRampToValueAtTime(.001,audio.currentTime+d)
+ o.start();o.stop(audio.currentTime+d)
 }
-$('sound').onclick=()=>{audio??=new AudioContext();audio.resume();sound=!sound;$('sound').textContent=sound?'Sound on':'Sound off';beep(700)}
-
+$('sound').onclick=()=>{
+ audio??=new AudioContext();audio.resume();sound=!sound
+ $('sound').textContent=sound?'♫ ✓':'♫';$('sound').title=sound?'Sound on':'Sound off'
+ $('sound').setAttribute('aria-pressed',sound);beep(660)
+}
 function panel(html){
- playing=false;$('play').textContent='▶';$('panel').innerHTML=html
+ if(!dialog.open)pausedByMenu=playing
+ playing=false;$('panel').innerHTML=html
  if(!dialog.open)dialog.showModal()
+ dialog.scrollTop=0;refresh()
 }
-$('close').onclick=()=>dialog.close()
+function dismiss(resume=false){
+ if(resume&&pausedByMenu)playing=true
+ pausedByMenu=false;dialog.close();refresh()
+}
+$('close').onclick=()=>dismiss(true)
+dialog.oncancel=e=>{e.preventDefault();dismiss(true)}
 const buttons=sites.map(([x,y],i)=>{
  let b=document.createElement('button')
- b.className='place';b.style.left=x/6.4+'%';b.style.top=(y+8)/3.84+'%'
- b.onclick=()=>inspect(i);b.textContent=names[i]
+ b.className='place';b.style.left=x/10+'%';b.style.top=y<200?'45.5%':'82%'
+ b.onclick=()=>inspect(i);b.innerHTML='<span>'+names[i]+'</span>'
  $('map').append(b);return b
 })
-function hit(e){
- let r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)*640/r.width,y=(e.clientY-r.top)*384/r.height
- return sites.findIndex(([a,b])=>Math.abs(a-x)<48&&y>b-84&&y<b+19)
-}
-canvas.onpointermove=e=>canvas.style.cursor=hit(e)<0?'default':'pointer'
-canvas.onclick=e=>{let i=hit(e);if(i>=0)inspect(i)}
-const delta=n=>(n>0?'+':'−')+Math.abs(n)+'s'
 function inspect(i){
+ if(finished())return results()
  let incoming=p.base.conflicts.filter(c=>c.to===i)
  let rows=p.base.sparks.filter(s=>s.from===i).map(s=>{
  let others=p.base.sparks.filter(o=>o.to===s.to&&o.from!==i)
  return '<div class="depart '+(others.some(o=>o.t===s.t)?'hot':'')+'"><span>'+names[s.to]+'</span><span>'+s.t+'s</span><span>'+others.map(o=>o.t+'s').join(', ')+'</span></div>'
  }).join('')
- panel('<h2>'+names[i]+'</h2>'+(incoming.length?'<p class="hot">'+incoming.map(c=>names[c.a]+' and '+names[c.b]+' both arrive here at '+c.t+'s.').join(' ')+'</p>':'')+
- '<p>Original deliveries from this building</p><div class="depart"><span>Roof</span><span>Ours</span><span>Others</span></div>'+rows+
- '<p>Shift all three arrivals. Avoid matching either of the other times at each roof.</p><div id="choices"></div><p>Each change starts from the original day.</p>')
- for(let s of shifts){
+ panel('<div class="kicker">Set one clock</div><h2>'+names[i]+'</h2>'+
+ (incoming.length?'<p><b>'+incoming.map(c=>names[c.a]+' and '+names[c.b]+' send sparks here at '+c.t+'s.').join(' ')+'</b></p>':'')+
+ '<p>Shift all three times in the middle column. Avoid both times on the right in each row.</p><div class="depart detail"><span>Destination</span><span>Ours</span><span>Others</span></div>'+rows+
+ '<p class="detail">Red rows show clashes in the original schedule.</p><div class="choices" id="choices"></div><div class="detail">'+attemptText()+' · Each new choice costs one try.</div>')
+ for(let s of p.edition.shifts){
  let b=document.createElement('button'),key=i+':'+s
  b.textContent=delta(s)
- if(record.tries.includes(key)){b.className='tried';b.textContent+=' ↺'}
- b.onclick=()=>{
- dialog.close();if(!record.win&&!record.tries.includes(key))record.tries.push(key)
- save();load(i,s,true);beep(680)
- }
+ if(record.tries.includes(key)){b.className='tried';b.disabled=true;b.textContent+=' ×'}
+ b.onclick=()=>attempt(i,s)
  $('choices').append(b)}
 }
-function start(d){
- day=d;record=read(day);p=puzzle(day);field(day)
- $('date').textContent=(day===today()?'Daily':'Archive')+' · '+stamp(day)
- load(-1,0,!reduced)
+function attempt(i,s){
+ if(day!==today()){start();return}
+ record=read(day)
+ if(finished())return results()
+ let key=i+':'+s
+ if(record.tries.includes(key))return inspect(i)
+ record.tries.push(key)
+ record.win=simulate(p.routes,i,s).conflicts.length===0
+ save();dismiss();load(i,s,true,'attempt');beep(670)
 }
-function load(i,h,auto){
- who=i;hold=h;run=who<0?p.base:simulate(p.routes,i,h)
- time=0;playing=auto;won=false;$('time').max=run.end
- draw()
+function attemptText(){
+ let n=maxTries-record.tries.length
+ return n+' '+(n===1?'try':'tries')+' left'
 }
-$('undo').onclick=()=>load(-1,0,true)
-$('time').oninput=e=>{playing=false;time=+e.target.value;draw()}
-$('back').onclick=()=>{playing=false;time=0;draw()}
-$('play').onclick=()=>{if(time>=run.end)time=0;playing=!playing;draw()}
+function stats(){
+ let n=streak()
+ $('streak').textContent=n+' day streak'
+ $('stats').textContent=n?'Streak '+n:'Stats'
+ $('tries').textContent=finished()?(record.win?'✓ Solved today':'Today complete'):'◆ '.repeat(maxTries-record.tries.length)+'◇ '.repeat(record.tries.length)+'  '+attemptText()
+}
+function start(){
+ day=today();record=read(day);p=puzzle(day)
+ if(dialog.open)dismiss()
+ $('scenery').src=p.edition.art+'.jpg'
+ $('date').textContent='Daily #'+(day-launch+1)+' · '+stamp(day)+' · '+p.edition.title
+ $('lead').textContent='Two sparks landing together can destroy the town. Change one clock to save it.'
+ if(finished()&&record.win)load(...p.solution,false,'settled')
+ else load(-1,0,false,finished()?'settled':'original')
+ countdown()
+}
+function load(i,s,auto,mode){
+ who=i;hold=s;run=i<0?p.base:simulate(p.routes,i,s)
+ phase=mode;time=0;playing=auto;$('time').max=run.end
+ let first=run.conflicts[0]
+ $('marker').hidden=!first
+ if(first)$('marker').style.left='calc('+first.t*100/run.end+'% - 5px)'
+ buttons.forEach((b,k)=>{
+ b.firstChild.textContent=names[k]+(k===i?' '+delta(s):'')
+ b.className='place'+(k===i?' chosen':'')})
+ stats();refresh()
+}
+function refresh(){
+ let first=run.conflicts[0],done=time>=run.end
+ let show=first&&time>=first.t
+ let status=show?names[first.a]+' and '+names[first.b]+' hit the '+names[first.to]+' together at '+first.t+'s.':
+ playing?(first?'Follow the orange sparks to the first blast.':'Checking all 18 arrivals…'):
+ who>=0?names[who]+' shifted by '+delta(hold)+'.':'Watch the disaster, then tap a building to inspect its clock.'
+ if(finished()&&!playing&&(phase==='settled'||done))status=record.win?'Town saved. Your result is locked in for today.':'All three tries used. See how to save the town.'
+ if($('status').textContent!==status)$('status').textContent=status
+ buttons.forEach((b,k)=>b.classList.toggle('hit',!!show&&first.to===k))
+ $('action').textContent=finished()?'Results':who>=0?'Original':'Hint'
+ $('play').textContent=playing?'Ⅱ Pause':done?'▶ Replay':time?'▶ Resume':'▶ Watch'
+ $('time').value=time;$('clock').textContent=time.toFixed(1)+'s'
+ render(run,time,p.edition.art,performance.now())
+}
+function settle(){
+ playing=false
+ if(phase==='attempt'&&finished()){
+ phase='settled'
+ if(record.win)[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.36),i*120))
+ results()
+ }else if(phase==='attempt')phase='review'
+ refresh()
+}
+$('time').oninput=e=>{playing=false;time=+e.target.value;if(time>=run.end)settle();else refresh()}
+$('back').onclick=()=>{playing=false;time=0;refresh()}
+$('play').onclick=()=>{if(time>=run.end)time=0;playing=!playing;refresh()}
 $('speed').onclick=()=>{rate=rate===1?2:rate===2?.5:1;$('speed').textContent=rate+'×'}
-$('help').onclick=()=>panel('<h2>Save the valley</h2><p>Each building sends three magic sparks to other rooftops. Two arriving at the same second cause an explosion that spreads through the valley.</p><p>Follow the first pair of sparks back to their senders. Tap either sender to see its deliveries. Red rows mark a clash.</p><p>Move one clock earlier or later. All three of its delivery times shift together. There is exactly one fix each day.</p><p>Drag the timeline to rewind. Original resets all changes.</p>'+(record.win?'<button id="review">Show result</button>':''))
-$('panel').onclick=e=>{if(e.target.id==='review')results()}
-$('past').onclick=()=>{
- panel('<h2>Archive</h2><p>Today and the last 30 days</p><div id="archive"></div>')
- for(let i=0;i<=30;i++){
- let d=today()-i,b=document.createElement('button')
- b.textContent=(read(d).win?'✓ ':'')+(i?stamp(d).split(',')[0]:'Today')
- b.onclick=()=>{dialog.close();start(d)};$('archive').append(b)}
+$('help').onclick=()=>panel('<div class="kicker">One puzzle per day</div><h2>Save the town</h2><p>Every building sends out three sparks. If two hit the same roof at the same second, the blast spreads.</p><p><b>Watch</b> the orange sparks. Find the two buildings that sent them. You can rewind as often as you like.</p><p><b>Tap a sender.</b> Shift its three arrival times by the same amount. Each time must avoid both other arrivals in its row. Only one move works.</p><p>You get three tries. Each starts from the original schedule. A new puzzle arrives at midnight in Toronto.</p>')
+$('stats').onclick=()=>{
+ let tally=0,played=0
+ for(let d=launch;d<=day;d++){
+ let r=read(d);if(r.tries.length)played++;if(r.win)tally++}
+ panel('<div class="kicker">Your record on this browser</div><h2>'+streak()+' day streak</h2><p>'+tally+' saved · '+played+' played</p><p>Today’s attempts</p>'+
+ (record.tries.map(k=>{let [i,h]=k.split(':').map(Number);return '<div class="depart"><span>'+names[i]+'</span><span>'+delta(h)+'</span><span>'+(simulate(p.routes,i,h).conflicts.length?'Clash':'Saved')+'</span></div>'}).join('')||'<p class="detail">No changes yet. Inspect as many buildings as you like.</p>')+
+ '<p class="detail">Today’s puzzle closes at midnight Toronto time.</p>')
+}
+$('action').onclick=()=>{
+ if(finished())return results()
+ if(who>=0)return load(-1,0,false,'original')
+ let c=p.base.conflicts[0]
+ panel('<div class="kicker">Free clue</div><h2>Trace the sparks</h2><p>The first blast starts at the '+names[c.to]+' at '+c.t+'s. One of the two senders must change its clock.</p><div class="row" id="senders"></div>')
+ for(let i of [c.a,c.b]){
+ let b=document.createElement('button');b.textContent=names[i];b.onclick=()=>inspect(i);$('senders').append(b)}
 }
 function results(){
- let n=record.tries.length
- let msg='Butterfly · '+stamp(day)+' · Valley saved in '+n+(n===1?' try':' tries')
- panel('<h2>Valley saved!</h2><p>'+msg+'</p><p>'+names[p.solution[0]]+' shifted by '+delta(p.solution[1])+'. All 18 sparks reached their roofs safely.</p><button id="share">Share score</button> <button id="more">Another day</button>')
- $('share').onclick=async()=>{try{await navigator.clipboard.writeText(msg+' '+location.origin);$('share').textContent='Copied!'}catch{$('share').textContent=msg}}
- $('more').onclick=$('past').onclick
+ let [i,h]=p.solution,n=record.tries.length
+ let msg='Butterfly #'+(day-launch+1)+' · '+p.edition.title+' · '+(record.win?n:'X')+'/3\n'+'🟧'.repeat(record.win?n-1:n)+(record.win?'🦋':'')+'⬜'.repeat(3-n)+'\n'+location.origin
+ panel('<div class="kicker">Daily #'+(day-launch+1)+' · '+p.edition.title+'</div><h2>'+(record.win?'Town saved!':'Out of time')+'</h2><p>'+(record.win?'Solved in '+n+(n===1?' try':' tries')+'. ':'')+'Moving the <b>'+names[i]+' clock by '+delta(h)+'</b> separates every pair of sparks.</p><div class="row"><button id="share" class="primary">Share score</button><button id="solution">Watch fix</button><button id="original">Original</button></div><p id="copied" class="detail">New puzzle at midnight Toronto time.</p>')
+ $('share').onclick=async()=>{try{await navigator.clipboard.writeText(msg);$('copied').textContent='Score copied. No spoilers.'}catch{$('copied').textContent=msg}}
+ $('solution').onclick=()=>{dismiss();load(i,h,true,'review')}
+ $('original').onclick=()=>{dismiss();load(-1,0,true,'review')}
 }
-function spark(s){
- let u=(time-s.t+2)/2
- if(u<0||u>1||run.fire[s.from]<=s.t-2||time>run.fire[s.to])return
- let [x,y]=sites[s.from],[a,b]=sites[s.to]
- let hot=run.conflicts.some(c=>c.t===s.t&&c.to===s.to)
- for(let k=10;k>=0;k--){
- let q=u-k*.009;if(q<0)continue
- let px=Math.round(x+(a-x)*q),py=Math.round(y+(b-y)*q-40-48*4*q*(1-q))
- disk(px,py,k?2:6,hot?'#e53b28':'#237894')
- disk(px,py,k?1:4,hot?'#ffba26':'#61f8fa')
- if(!k)disk(px,py,2,milk)}
-}
-function draw(){
- let first=run.conflicts[0],done=time>=run.end
- let broken=run.fire.filter(f=>time>=f).length
- ctx.save()
- if(!reduced&&run.fire.some(f=>time>=f&&time<f+.38)){
- ctx.translate(320,192);ctx.scale(1.025,1.025);ctx.translate(-320+Math.round(Math.sin(time*78)*3),-192+Math.round(Math.cos(time*65)*3))}
- ctx.drawImage(paper,0,0)
- for(let i=0;i<6;i++){
- let [x,y]=sites[i],u=time-run.fire[i]
- ctx.save();ctx.translate(x,y)
- if(u<0)house(i,time)
- else{oval(0,0,38,13,'#704336');for(let j=-3;j<=3;j++)box(j*8,-8,7,7+Math.abs(j),'#423446')}
- ctx.restore()
- buttons[i].className='place'+(u>=0?' hit':'')+(who===i?' chosen':'')
- let title=names[i]+(who===i?' '+delta(hold):'')
- if(buttons[i].textContent!==title)buttons[i].textContent=title
- }
- if(broken){
- ctx.fillStyle='rgba(47,21,59,'+Math.min(.43,(time-first.t)*.2)+')';ctx.fillRect(0,0,640,384)
- }
- run.sparks.forEach(spark)
- run.parent.forEach((j,i)=>{
- if(j<0||time<run.fire[j]||time>=run.fire[i])return
- let [x,y]=sites[j],[a,b]=sites[i],q=(time-run.fire[j])/(run.fire[i]-run.fire[j])
- let px=x+(a-x)*q,py=y+(b-y)*q
- line('#d54a26',7,x,y,px,py);line('#ffcb46',4,x,y,px,py);oval(px,py,8,8,'#fffdd1')})
- run.fire.forEach((f,i)=>{
- if(time<f)return
- ctx.save();ctx.translate(...sites[i]);blast(time-f,i+day);ctx.restore()})
- ctx.restore()
- let title=who<0?'Original':names[who]+' '+delta(hold)
- let msg=first?(broken?names[first.a]+' + '+names[first.b]+' → '+names[first.to]+' at '+first.t+'s. '+broken+'/6 hit.':'Watch for two orange sparks landing together.'):(done?'Valley saved!':'No clashes so far…')
- let status=title+' · '+msg
- if($('status').textContent!==status)$('status').textContent=status
- $('time').value=time;$('clock').textContent=time.toFixed(1)+'s';$('play').textContent=playing?'Ⅱ':'▶'
- if(done&&!first&&!won){
- won=true;record.win=true;save();[523,659,784,1046].forEach((f,i)=>setTimeout(()=>beep(f,.3),i*100));results()}
+function countdown(){
+ if(day!==today())return start()
+ let s=Math.max(0,Math.ceil((resetAt(day)-Date.now())/1000))
+ $('next').textContent=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
 function frame(now){
  if(playing){
- let old=time;time=Math.min(run.end,time+Math.min(now-last,100)*rate/790)
- if(run.fire.some(t=>old<t&&time>=t))beep(80,.65)
- if(time>=run.end)playing=false
- draw()
+ let old=time;time=Math.min(run.end,time+Math.min(now-last,100)*rate/715)
+ if(run.fire.some(t=>old<t&&time>=t))beep(76,.7)
+ if(time>=run.end)settle();else refresh()
+ }else if(!reduced&&!dialog.open&&now-lastRender>=42){
+ render(run,time,p.edition.art,now);lastRender=now
  }
  last=now;requestAnimationFrame(frame)
 }
-start(today());requestAnimationFrame(frame)
-let calendar=today()
-setInterval(()=>{if(calendar!==today()){calendar=today();$('past').textContent='New day!'}},15000)
+window.addEventListener('storage',e=>{if(e.key==='bf-day:'+day)start()})
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)countdown()})
+start();setInterval(countdown,1000);requestAnimationFrame(frame)

@@ -1,43 +1,97 @@
-<!doctype html><html lang="en"><head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Butterfly • A daily disaster</title><style>
-*{box-sizing:border-box}body{margin:0;background:#f8ebce;color:#263348;font:bold 15px 'Courier New',monospace;background-image:linear-gradient(#ad7a4712 1px,transparent 1px),linear-gradient(90deg,#ad7a4712 1px,transparent 1px);background-size:18px 18px}
-main{width:min(96%,max(760px,calc(166vh - 362px)),1120px);margin:0 auto;padding:12px 0}
-header,nav,.bar,footer,.line{display:flex;align-items:center;gap:8px}header,footer{justify-content:space-between}
-h1,h2,p{margin:0}h1{font:bold 44px Georgia;letter-spacing:-2px}svg{width:49px}
-button{font:inherit;cursor:pointer;color:inherit;background:#fff6db;border:2px solid #263348;border-radius:5px;padding:7px 10px;box-shadow:0 2px #263348;min-height:34px}
-button:hover{background:#ffe097}button:active{transform:translateY(2px);box-shadow:none}button:focus-visible{outline:3px solid #e95329}
-#date{color:#ac3d25;font-size:13px;text-transform:uppercase;letter-spacing:1px}
-#lead{text-align:center;padding:8px 0 11px}
-.board{background:#263348;border:4px solid #263348;overflow:hidden;border-radius:7px;box-shadow:0 4px #a88661}
-#map{position:relative}canvas{width:100%;display:block;image-rendering:pixelated}
-.place{position:absolute;transform:translate(-50%,0);background:#fff3ce;padding:3px 6px;min-height:0;font-size:clamp(12px,1.15vw,16px);box-shadow:0 2px #263348;white-space:nowrap}
-.place:active{transform:translate(-50%,2px)}
-.place.hit{background:#ffb274}.place.chosen{background:#9af0d0}
-.bar{padding:6px 5px 3px;color:#fff1cd}.bar button{background:#405269;color:#fff1cd;border:1px solid #8799a4;min-width:36px;padding:5px 8px}
-input{flex:1;min-width:0;accent-color:#ffc85a;cursor:pointer}
-footer{margin:13px 0;gap:14px}#status{line-height:1.35}#undo{white-space:nowrap}
-dialog{width:min(430px,95vw);background:#fff2d0;color:inherit;border:3px solid;border-radius:7px;box-shadow:4px 5px;line-height:1.45;padding:20px}
-dialog::backdrop{background:#1628409c}
-dialog p{margin:13px 0}dialog h2{font:bold 28px Georgia}
-#close{float:right}#archive{display:grid;grid-template-columns:repeat(3,1fr);gap:7px;max-height:50vh;overflow:auto;padding-bottom:6px}
-.depart{display:grid;grid-template-columns:44% 22% 34%;padding:6px;border-bottom:1px dashed #b18a5a}
-.hot{color:#ac341d}#choices{display:flex;gap:8px}#choices button{flex:1;background:#ffca64}#choices button:hover{background:#ffaa48}
-#choices .tried{background:#dcccb1}#panel button{margin-bottom:5px}
-@media(max-width:680px){
-header{flex-wrap:wrap}h1{font-size:32px}svg{width:35px}nav{gap:4px}nav button{font-size:12px;padding:5px}
-body{font-size:13px}#date{order:3;width:100%;text-align:center;margin-top:6px}
-.place:first-of-type{transform:translate(-50%,-5px)}.place{font-size:10px;border-width:1px;padding:3px;box-shadow:0 1px #263348}
-.bar{gap:4px}.bar button{min-width:29px;padding:4px}#archive{grid-template-columns:1fr 1fr}
-footer{align-items:flex-start}dialog{padding:15px}#lead{line-height:1.4}
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#151526">
+<title>Butterfly • The daily time puzzle</title>
+<style>
+:root{--gold:#f3c680;--cream:#fff1cf;--line:#8f754e;--night:#171623;--dim:#d9c9b4}
+*{box-sizing:border-box}
+body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 0,#3b2a3c,transparent 69%),#121320;color:var(--cream);font:16px/1.4 Georgia,serif}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.34;background-image:radial-gradient(circle,#e5b687 0.7px,transparent 1px),radial-gradient(circle,#dbbd83 0.6px,transparent 1px);background-size:97px 133px,151px 93px;background-position:27px 40px,53px 15px;z-index:-1}
+main{width:min(95%,max(630px,calc((100svh - 286px)*1.777)),1130px);margin:auto;padding:14px 0 16px}
+header,nav,.bar,footer,.row,#under,.choices{display:flex;gap:10px;align-items:center}
+header,footer,#under{justify-content:space-between}
+h1,h2,p{margin:0}
+h1{font:normal 42px/1 Georgia;letter-spacing:-2px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand svg{width:55px}
+.meta,button,.bar,footer,#under,.detail,.depart,.kicker{font:600 13px/1.35 system-ui,sans-serif}
+.meta,.kicker{color:var(--gold);font-size:11px;letter-spacing:1.8px;text-transform:uppercase}
+#date{margin-top:6px}
+button{color:inherit;background:#272435;border:1px solid #82705e;cursor:pointer;border-radius:6px;padding:9px 13px;touch-action:manipulation}
+button:focus-visible,input:focus-visible{outline:3px solid #fff7cd;outline-offset:2px}
+button:hover:not(:disabled){border-color:var(--gold);color:white;background:#423447}
+button:disabled{opacity:.5;cursor:default}
+nav button{height:36px;padding:0 11px}
+nav{gap:6px}
+#lead{text-align:center;font:17px/1.3 Georgia;margin:11px 0 13px;color:#f4dfc2}
+#lead:before,#lead:after{content:'✦';font-size:12px;color:var(--gold);margin:0 10px}
+.board{border:1px solid #f7c982;border-radius:9px;overflow:hidden;background:#1c1b2a;box-shadow:0 0 0 3px #171324,0 0 0 4px #836147,0 12px 40px #0b09184d}
+#map{position:relative;aspect-ratio:1672/941;background:#242036;isolation:isolate}
+#scenery,canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#map:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 36px #160d2582;pointer-events:none}
+.place{position:absolute;transform:translate(-50%,-100%);padding:0;border:0;background:none;width:23%;height:33%;display:flex;align-items:end;justify-content:center;z-index:2}
+.place:hover:not(:disabled){background:radial-gradient(ellipse at center,#ffdb6c27,transparent 70%)}
+.place span{font:600 clamp(13px,1.4vw,17px)/1 Georgia,serif;color:#fff3d0;display:block;white-space:nowrap;padding:5px 13px 6px;background:#20192af2;border:1px solid #ffda92;box-shadow:0 2px 5px #150c1ed9,0 0 0 2px #2e1928;border-radius:4px;transition:transform .14s}
+.place:hover span,.place:focus-visible span,.chosen span{transform:translateY(-2px);background:#ffe3a3;color:#2e1726}
+.hit span{background:#8c3027;color:white}
+.bar{border-top:1px solid var(--line);padding:9px 12px;gap:13px}
+.bar button{min-width:40px;padding:7px 10px}
+.primary,#play,.choices button{color:#291f22;background:#f2c377;border-color:#ffdd95}
+.primary:hover:not(:disabled),#play:hover,.choices button:hover:not(:disabled){background:#ffe1a5;color:#281920}
+#play{min-width:104px}
+#clock,#next{font-variant-numeric:tabular-nums}
+#clock{min-width:44px;text-align:right}
+input{width:100%;margin:0;accent-color:#ffce75;height:24px;cursor:ew-resize}
+.track{position:relative;display:flex;flex:1;min-width:0}
+#marker{position:absolute;top:-2px;border:5px solid transparent;border-top:7px solid #ff7755;pointer-events:none}
+footer{margin:15px 0 9px;min-height:36px}
+#status{font-size:14px;font-weight:500}
+#action{white-space:nowrap}
+#under{color:var(--dim);border-top:1px solid #5c4651;padding-top:9px;font-size:12px}
+#tries{color:var(--gold);letter-spacing:.35px}#next{color:var(--cream)}
+dialog{color:var(--cream);width:min(420px,94vw);background:linear-gradient(155deg,#322638,#171824);border:1px solid var(--gold);box-shadow:0 0 0 4px #221c2b,0 0 0 5px #846345,0 15px 90px #090812;padding:24px;border-radius:10px}
+dialog::backdrop{background:#090915a6;backdrop-filter:blur(3px)}
+dialog p{margin:14px 0;color:#efe1cd}h2{font-size:29px;line-height:1.2;margin:5px 0}
+#close{float:right;padding:4px 10px;font-size:16px}
+.depart{display:grid;grid-template-columns:42% 23% 35%;padding:9px 6px;border-bottom:1px solid #796354}
+.hot{color:#ffb199;background:#a8473726}
+.detail{color:var(--dim);font-size:12px}
+.choices{margin:12px 0}.choices button{flex:1;font-size:16px;padding:10px 3px}
+.choices .tried{background:#483746;color:#fee1ba;border-color:#a38669}
+#panel .row{flex-wrap:wrap}
+#panel b{color:var(--gold)}
+@media(max-width:760px){
+ main{width:95%;padding-top:18px}
+ header{flex-wrap:wrap;gap:8px}
+ h1{font-size:34px}.brand svg{width:42px}.brand{gap:5px}
+ #date{font-size:9px;letter-spacing:1.1px}
+ nav button{font-size:12px;padding:0 8px;height:34px}
+ #lead{font-size:16px;margin:18px auto 16px;max-width:34ch}
+ #lead:before,#lead:after{display:none}
+ .place span{font-size:clamp(10px,2.4vw,13px);padding:3px 5px;border-radius:3px;box-shadow:0 1px 3px #120c20}
+ .place{width:28%;height:37%}
+ .bar{gap:6px;padding:7px 6px;font-size:12px}
+ .bar button{font-size:12px;min-width:28px;padding:6px}#play{min-width:76px}
+ #clock{min-width:34px}
+ #status{font-size:13px}
+ #under{font-size:11px;flex-wrap:wrap}
+ footer{margin:15px 0}
+ dialog{padding:18px}
 }
-@media(max-width:370px){h1{font-size:26px}svg{width:27px}.place{font-size:9px}nav button{font-size:11px}}
-</style></head><body><main><header><div class="line"><svg viewBox="0 0 32 26" aria-hidden="true" shape-rendering="crispEdges"><g id="wing"><path fill="#223346" d="M0 2H8V4H11V7H14V10H16V22H13V25H6V23H4V17H6V15H2V11H0Z"/><path fill="#ef643b" d="M2 4H7V6H10V9H12V12H14V14H8V12H4V10H2ZM7 16H13V20H11V23H7Z"/><path fill="#ffce62" d="M4 6H7V9H4ZM8 17H11V20H8Z"/><path fill="#223346" d="M12 1H14V4H16V9H15V5H13V3H12Z"/></g><use href="#wing" transform="translate(32) scale(-1 1)"/></svg><h1>Butterfly</h1></div>
-
-<span id="date"></span><nav><button id="sound" aria-label="Sound">Sound off</button><button id="past">Archive</button><button id="help" aria-label="How to play">?</button></nav></header>
-<p id="lead">Two sparks landing together set off a chain reaction. Tap a building to change one clock.</p>
-<div class="board"><div id="map"><canvas id="town" width="640" height="384" aria-label="Six buildings in a valley"></canvas></div>
-<div class="bar"><button id="back" aria-label="Rewind">|◀</button><button id="play" aria-label="Play or pause">▶</button><input id="time" type="range" min="0" step=".01" value="0" aria-label="Timeline"><span id="clock"></span><button id="speed">1×</button></div></div>
-<footer><span id="status" role="status"></span><button id="undo">Original</button></footer></main>
-<dialog><button id="close" aria-label="Close">✕</button><div id="panel"></div></dialog>
+@media(max-width:480px){#sound{width:34px;overflow:hidden;padding:0}nav{gap:4px}nav button{padding:0 7px}#under{justify-content:space-between}#streak{display:none}#lead{font-size:15px}.meta{max-width:185px}}
+@media(max-width:359px){h1{font-size:27px}.brand svg{width:32px}#date{font-size:8px}nav button{font-size:11px}}
+</style></head>
+<body><main>
+<header><div class="brand"><svg aria-hidden="true" viewBox="0 0 76 65"><g id="wing" stroke="#ffc774" stroke-width="1.5" fill="#ee844b"><path d="M37 34Q25 8 3 8Q3 32 19 35Q4 53 23 57Q34 57 37 34Z"/><path fill="#3c2537" d="M33 33Q16 17 9 15Q11 31 33 33M32 37Q17 37 17 48Q29 54 32 37"/><path fill="none" d="M37 27Q36 13 27 6"/><circle cx="26" cy="5" r="2"/></g><use href="#wing" transform="translate(76)scale(-1 1)"/><ellipse cx="38" cy="34" rx="2" ry="13" fill="#ffdb7b"/></svg>
+<div><h1>Butterfly</h1><div id="date" class="meta"></div></div></div>
+<nav><button id="sound" aria-label="Toggle sound" title="Sound off">♫</button><button id="stats">Streak</button><button id="help">How to play</button></nav></header>
+<p id="lead">Two sparks. One doomed roof. Change a single clock to save the town.</p>
+<div class="board"><div id="map"><img id="scenery" alt="Six landmarks in a mountain village"><canvas id="town" width="1500" height="844" aria-hidden="true"></canvas></div>
+<div class="bar"><button id="play">▶ Watch</button><button id="back" title="Rewind" aria-label="Rewind">↶</button><div class="track"><input id="time" type="range" min="0" step=".01" value="0" aria-label="Timeline"><i id="marker"></i></div><span id="clock"></span><button id="speed">1×</button></div></div>
+<footer><div id="status" role="status"></div><button id="action">Hint</button></footer>
+<div id="under"><span id="tries"></span><span id="streak"></span><span>Next puzzle in <b id="next"></b></span></div>
+</main>
+<dialog><button id="close" aria-label="Close">×</button><div id="panel"></div></dialog>
 <script src="engine.js"></script><script src="town.js"></script><script src="game.js"></script></body></html>
