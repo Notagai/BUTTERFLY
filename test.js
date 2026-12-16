@@ -1,28 +1,53 @@
-const {puzzle,simulate,today,resetAt}=require('./engine')
+const {puzzle,simulate,resolve,original,changes,plans,today,resetAt,launch}=require('./engine')
 const assert=require('node:assert/strict')
-const set=new Set(),totals=Array(6).fill(0)
-let moves=0,previous,max=0
-for(let day=20773;day<=22629;day++){
- let t=performance.now(),p=puzzle(day),wins=[],shifts=p.edition.shifts
- max=Math.max(max,performance.now()-t)
+
+// Independent feasibility test. Do not rely on delivery order or on the
+// pruned search used by the generator.
+function feasible(p,plan){
+ const stock=[],needs=[],made=new Set()
+ for(let i=0;i<6;i++){
+  const t=p.options[i][plan[i]]
+  if(!t.needs)stock.push(t.makes)
+  else{needs.push(t.needs);made.add(t.makes)}
+ }
+ return p.goals.every(g=>made.has(g.ward))&&stock.sort().join()===needs.sort().join()
+}
+const ids=new Set(),totals=[0,0,0]
+let previous,count=0
+for(let day=launch-30;day<=launch+1826;day++){
+ const p=puzzle(day)
  assert.equal(today(resetAt(day)-1),day)
  assert.equal(today(resetAt(day)),day+1)
+ assert.equal(new Set(p.goals.map(g=>g.to)).size,3)
+ assert.equal(new Set(p.goals.map(g=>g.ward)).size,3)
+ assert.equal(p.options.length,6)
+ assert(p.options.every(row=>row.length===3&&new Set(row.map(t=>t.job)).size===3))
  if(previous){
   assert.notEqual(previous.edition.art,p.edition.art)
-  assert.notEqual(previous.base.conflicts[0].to,p.base.conflicts[0].to)
+  assert.notEqual(previous.goals.map(g=>g.ward).sort().join(),p.goals.map(g=>g.ward).sort().join())
  }
  previous=p
- let id=JSON.stringify(p.routes)
- assert(!set.has(id))
- set.add(id)
- assert(p.base.fire.every(Number.isFinite))
- for(let i=0;i<6;i++)for(let h of shifts){
-  let r=simulate(p.routes,i,h)
-  assert(Number.isFinite(r.end))
-  if(!r.conflicts.length)wins.push([i,h])
-  moves++
+ const id=JSON.stringify(p.options)
+ assert(!ids.has(id))
+ ids.add(id)
+ const initial=simulate(p,original)
+ assert(initial.fire.every(Number.isFinite))
+ assert(initial.keepers.filter(k=>k>=0).length<=1)
+ const wins=[]
+ for(const plan of plans){
+  const r=resolve(p,plan)
+  assert.equal(r.win,feasible(p,plan))
+  if(r.win)wins.push(plan)
+  count++
  }
  assert.deepEqual(wins,[p.solution])
- totals[p.solution[0]]++
+ assert.equal(changes(p.solution),p.difficulty)
+ assert(p.difficulty>=3&&p.difficulty<=5)
+ totals[p.difficulty-3]++
+ const saved=simulate(p,p.solution)
+ assert(saved.fire.every(t=>t===Infinity))
+ assert.equal(new Set(saved.deliveries.filter(i=>i>=0)).size,3)
+ assert.equal(new Set(saved.keepers).size,3)
+ if(day%30===0)assert.deepEqual(p,puzzle(day))
 }
-console.log({unique:set.size,moves,totals,max})
+console.log({days:ids.size,plans:count,byChanges:totals})

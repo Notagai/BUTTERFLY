@@ -1,4 +1,4 @@
-// The illustrated background stays still. Every projectile, wave and
+// The illustrated background stays still. Every delivery, wave and
 // particle is drawn from the simulation clock, including while scrubbing.
 const canvas=document.getElementById('town'),g=canvas.getContext('2d')
 const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -44,25 +44,80 @@ function ambient(art,t){
  glow(x,y,30,'#ffac38')}
  g.restore()
 }
-function projectile(s,t,trip){
- let u=(t-s.t+2)/2
- if(u<0||u>1||trip.fire[s.from]<=s.t-2||t>trip.fire[s.to])return
- let [x,y]=sites[s.from],[a,b]=sites[s.to]
- let danger=trip.conflicts.some(c=>c.t===s.t&&c.to===s.to)
- let h=Math.min(96,Math.hypot(a-x,b-y)*.16)
- let color=danger?'#ff3c12':'#37daff'
- g.save()
- for(let k=17;k>=0;k--){
- let q=u-k*.008;if(q<0)continue
- let px=x+(a-x)*q,py=y+(b-y)*q-h*4*q*(1-q)
- g.globalAlpha=(1-k/18)**1.4
- if(k){dot(px,py,(danger?6:3)*(1-k/18),color);continue}
- glow(px,py,danger?42:23,color)
- dot(px,py,danger?12:6,danger?'#ab1c09':'#154375')
- dot(px,py,danger?10:5,color)
- star(px,py,danger?21:9,'#fff6b4');dot(px,py,danger?5:3,'white')
+// These little signs appear in the job book and travel across the map.
+const glyphs={
+ Song:'<path fill="#f9ad74" d="M10 9L26 4V21H23V11L13 14V25H10Z"/><ellipse cx="8" cy="25" rx="5" ry="3.5"/><ellipse cx="21" cy="21" rx="5" ry="3.5"/>',
+ Kite:'<path fill="none" d="M15 22Q25 26 17 30M20 27l5 1"/><path fill="#ef8261" d="M5 9L18 2L28 12L15 24Z"/><path d="M18 2L15 24L28 12Z"/><path fill="none" d="M5 9L28 12"/>',
+ Lantern:'<path fill="none" d="M12 6Q16-1 20 6M16 25v5"/><path fill="#e66b4e" d="M9 6H23L27 15L23 24H9L5 15Z"/><path d="M12 6H20L22 15L20 24H12L10 15ZM8 5H24V8H8ZM8 23H24V26H8Z"/>',
+ Flock:'<path fill="#fff2cc" d="M2 26L9 19Q4 15 4 4L17 14Q21 6 26 12L31 14L26 16Q23 25 11 23L6 28Z"/><path fill="#85c7dc" d="M17 18Q9 9 1 12Q5 22 17 18Z"/><circle cx="23" cy="13" r="1" fill="#28213a"/>',
+ Mirror:'<path d="M17 18L8 30L4 27L14 15Z"/><ellipse cx="19" cy="13" rx="10" ry="11"/><ellipse fill="#90dbe0" cx="19" cy="13" rx="7" ry="8"/><path fill="#fff" stroke="none" d="M14 14L20 6H23L15 17Z"/>',
+ Fan:'<path fill="#fc9276" d="M16 28L1 13Q16-5 31 13Z"/><path d="M16 28L7 8L12 6ZM16 28L20 6L25 8Z"/><circle cx="16" cy="26" r="3"/>',
+ Paper:'<path fill="#fff1c4" d="M6 3H21L27 10V29H6Z"/><path d="M21 3V10H27M10 14H22M10 18H22M10 22H18"/>',
+ Brass:'<path d="M13 2H19L20 6L24 8L28 7L31 13L27 16V19L30 23L26 27L21 25L19 30H13L11 25L6 27L2 23L5 18L4 15L1 13L4 7L9 8L12 6Z"/><circle cx="16" cy="16" r="6" fill="#9a5035"/>',
+ Glass:'<path fill="#86dded" d="M8 4H23L30 13L16 29L2 13Z"/><path fill="none" d="M8 4L11 13L16 29L21 13L23 4M2 13H30"/><path fill="#fff" stroke="none" d="M11 12L16 5L21 12Z"/>',
+ Ribbon:'<path fill="#ff8d91" d="M14 14L5 29L11 27L14 30L16 18L20 30L23 26L28 28L18 14ZM16 13Q-1-4 3 17Q5 21 16 15Q31 23 29 9Q28 2 16 13Z"/><circle cx="16" cy="14" r="4"/>',
+ Grain:'<path d="M16 30V11M16 14Q9 10 16 2Q23 10 16 14M16 20Q5 19 5 9Q16 11 16 20M16 20Q27 19 27 9Q16 11 16 20M16 28Q5 27 5 18Q16 19 16 28M16 28Q27 27 27 18Q16 19 16 28"/>'
+}
+function icon(key){
+ return '<svg class="icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 32 32" stroke="#593044" stroke-width="1.4" fill="#ffcd69" stroke-linejoin="round">'+glyphs[key]+'</svg>'
+}
+const stamps={}
+for(const key of Object.keys(glyphs)){
+ const img=new Image()
+ img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(icon(key))
+ stamps[key]=img
+}
+function token(key,x,y,r){
+ dot(x,y,r+2,'#ffdf91');dot(x,y,r,'#241932')
+ const img=stamps[key]
+ if(img.naturalWidth)g.drawImage(img,x-r*.85,y-r*.85,r*1.7,r*1.7)
+}
+function butterfly(x,y,t,size){
+ g.save();g.translate(x,y);g.rotate(.26*Math.sin(t*4))
+ g.scale(size,size)
+ for(let sign of [1,-1]){
+  g.save();g.scale(sign*(.22+.78*Math.abs(Math.sin(t*10))),1)
+  for(let [a,b,c,d,e] of [[6,-5,9,5,-.8],[5,4,6,4,.72]]){
+   g.fillStyle='#ff9841';g.strokeStyle='#612f37';g.lineWidth=1.6
+   g.beginPath();g.ellipse(a,b,c,d,e,0,TAU);g.fill();g.stroke()
+   dot(a*1.4,b,1.8,'#fff1ab')
+  }
+  g.restore()
  }
- g.restore()
+ ray(0,-4,0,6,2,'#341b2b');g.restore()
+}
+function courier(from,to,key,q,clock){
+ if(q<0||q>1)return
+ const [x,y]=sites[from],[u,v]=sites[to],h=from===to?32:Math.min(85,Math.hypot(x-u,y-v)*.18)
+ const path=t=>[x+(u-x)*t,y+(v-y)*t-4*h*t*(1-t)]
+ for(let j=0;j<32*q;j++){
+  const a=j/32
+  dot(...path(a),2.5,'#523045');dot(...path(a),1.7,'#ffefaf')
+ }
+ const [a,b]=path(q)
+ glow(a,b,43,'#ffd578')
+ token(key,a,b,19)
+ butterfly(a,b-26,clock,1.05)
+}
+function spark(event,time){
+ const [x,y]=sites[event.to],age=time-event.t
+ if(age< -1.65)return
+ if(age<0){
+  for(let i=25;i>=0;i--){
+   const t=-(age-i*.013)/1.65,a=x+(x<500?1:-1)*180*t,b=y-(y+60)*t
+   if(i){dot(a,b,(1-i/26)*10,i<10?'#ffc042':'#ff6125');continue}
+   glow(a,b,54,'#ff6807');dot(a,b,12,'#ff591c');star(a,b,24,'#ffe798');dot(a,b,7,'white')
+  }
+ }else if(event.from>=0&&age<1.8){
+  const q=age/1.8
+  g.save();g.globalAlpha=1-q
+  glow(x,y,85,'#76ffd0')
+  for(let i=0;i<20;i++){
+   const a=i*TAU/20,s=(i%2?120:85)*Math.sqrt(q)
+   star(x+Math.cos(a)*s,y+Math.sin(a)*s*.76,7-i%4,i%2?'#ffe5a1':'#adffef')
+  }
+  g.restore()
+ }
 }
 function burst(age,seed){
  let r=random(Math.imul(5317,seed))
@@ -96,23 +151,70 @@ function burst(age,seed){
  glow(0,-15,185*m+.1,'#ffdb6c');dot(0,-12,43*m,'#fffcea')}
  g.restore()
 }
-function render(trip,time,art,now){
+function trace(trip,site,clock){
+ if(site<0)return
+ trip.deliveries.forEach((source,recipient)=>{
+  if(source<0||(source!==site&&recipient!==site))return
+  const [x,y]=sites[source],[u,v]=sites[recipient]
+  const arc=Math.min(84,Math.hypot(x-u,y-v)*.19)
+  const point=q=>[x+(u-x)*q,y+(v-y)*q-arc*4*q*(1-q)]
+  for(let i=0;i<=28;i++){
+   const pos=point(i/28)
+   dot(...pos,3,'#482632');dot(...pos,1.8,'#ffdc86')
+  }
+  const q=reduced?.5:.1+.8*(clock*.46%1)
+  const [a,b]=point(q)
+  token(trip.tasks[source].makes,a,b,18)
+  butterfly(a,b-24,clock,.9)
+ })
+}
+function render(trip,time,art,now,site=-1){
  g.clearRect(0,0,1000,564)
- let f=trip.conflicts[0],age=f?time-f.t:-1
- ambient(art,reduced?0:now*.001)
- if(time>0&&time<trip.end){
- g.fillStyle='rgba(13,8,32,'+(age<0?.22:.42)+')';g.fillRect(0,0,1000,563)}
- trip.sparks.forEach(s=>projectile(s,time,trip))
+ const age=trip.first?time-trip.first.t:-1
+ const clock=reduced?0:now*.001
+ ambient(art,clock)
+ if(time===0){
+  butterfly(350+46*Math.sin(clock*.53),265+28*Math.cos(clock*.85)+7*Math.sin(clock*3),clock,.92)
+  butterfly(661+33*Math.cos(clock*.6),145+24*Math.sin(clock*.9),clock+.86,.68)
+  trace(trip,site,clock)
+  return
+ }
+ g.fillStyle=age>=0?'#10091f75':'#110d263d'
+ g.fillRect(0,0,1000,564)
+ trip.deliveries.forEach((from,i)=>{
+  if(from>=0)courier(from,i,trip.tasks[i].needs,(time-.35-i*.29)/1.85,time)
+ })
+ trip.impacts.forEach((e,i)=>{
+  if(e.from>=0){
+   const q=(time-3.7-i*.37)/1.5
+   if(q<1)courier(e.from,e.to,e.ward,q,time)
+   else if(time<trip.fire[e.to]){
+    const [x,y]=sites[e.to]
+    glow(x,y,62,'#3affbd');token(e.ward,x,y,22)
+   }
+  }else if(time>3.7&&time<e.t){
+   const [x,y]=sites[e.to]
+   glow(x,y,43,'#fe542d');dot(x,y,16,'#a83824')
+   g.font='bold 23px Georgia';g.textAlign='center';g.fillStyle='#fff4ce';g.fillText('!',x,y+8)
+  }
+  if(trip.fire[e.to]>=e.t)spark(e,time)
+ })
+ if(trip.win&&time>8.4){
+  for(let j=0;j<18;j++){
+   const t=time-8.4,x=(j*127)%1000,y=580-t*(70+j*11)
+   butterfly(x+40*Math.sin(t*3+j),y,t+j,.6+(j%5)*.17)
+  }
+ }
  if(age<0)return
- let fade=Math.min(1,Math.max(0,(trip.end-time)*1.35))
- g.save();g.globalAlpha=fade
+ g.save()
  trip.parent.forEach((j,i)=>{
  if(j<0||time<trip.fire[j]||time>=trip.fire[i])return
  let [x,y]=sites[j],[a,b]=sites[i],q=(time-trip.fire[j])/(trip.fire[i]-trip.fire[j])
  let px=x+(a-x)*q,py=y+(b-y)*q
  ray(x,y,px,py,8,'#ff5517');ray(x,y,px,py,3,'#fff084');glow(px,py,38,'#ff8200');star(px,py,19,'#fffdc2')})
  trip.fire.forEach((f,i)=>{
- if(time<f||!fade)return
+ if(time<f)return
  g.save();g.translate(...sites[i]);burst(time-f,i+321);g.restore()})
  g.restore()
 }
+

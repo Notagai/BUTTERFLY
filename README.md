@@ -1,23 +1,28 @@
 # BUTTERFLY
-A deterministic daily game about turning back time to avoid disaster. Try your hand at playing God for an action and see how well you do!
 
-[Play Butterfly Town](https://butterfly-town.vercel.app/)
+[Play the daily puzzle](https://butterfly-town.vercel.app/)
 
-Six buildings send magic sparks over a mountain valley. Two sparks arriving at the same roof at the same second cause an explosion. The shock wave travels from building to building until the valley is lost.
+Three sparks are heading for the village. Change the plans of six neighbours so the right gifts reach all three rooftops by dusk. The village and jobs change at midnight in Toronto.
 
-## Play
+## How to play
 
-Follow the orange sparks back to their senders. Click a building or its name to open its clock. Each row shows a destination, your original arrival time and the other two scheduled arrivals there. Shift all three deliveries by using one of the three available offsets. Avoid every simultaneous arrival across the town.
+1. Watch the original day or tap a gift above the village to find people who can make it.
+2. Tap a building to choose its resident’s one job. A single material supplies one parcel. An arrow uses one parcel from a different building to make a gift. For example, a villager who saves a sheet of paper can help someone else fold a kite. Two paper jobs need two sheets.
+3. Use **All jobs** to see every option together. Selected jobs stay in place while you edit the rest. Gold signs mark changed jobs. Undo a change or reset the whole plan for free.
+4. **Run day** to watch butterflies deliver supplies, carry gifts to the roofs and meet the falling sparks. A single miss starts a chain reaction. Review the report and adjust the plan. Rewind, scrub or replay at any speed.
+5. Each distinct changed plan counts once. Retries are unlimited. A hint can diagnose a missing supply or reveal one correct job. Share your score without giving away the solution.
 
-Each attempt resets the original schedule. Rewind or drag the timeline to investigate. Solve the day to share a spoiler-free score. A new illustrated town appears at midnight in Toronto. Three scored attempts per day. Progress stays in the current browser on the current domain.
+Progress, drafts, past plans, wins and streaks stay in the current browser on the current domain. The new puzzle has its own save slot. Previous days won in the clock version still count toward streaks.
 
-## Build and test
+## Development
 
-Open index.html in a modern browser or serve the folder as a static website. No dependencies or build step. The game uses JavaScript, Canvas 2D, Web Audio and local storage.
+Open index.html in a modern browser or serve this directory as static files. No dependencies or build step.
 
-- engine.js seeds a directed delivery network using the Toronto date. Each building sends and receives three sparks. Only a sender in the earliest clash can prevent it. The generator checks all its candidate shifts and keeps schedules with one solution.
-- town.js draws sparks, weather and blast effects over three illustrated landscapes.
-- game.js animates the timeline, handles clock edits, sound and local scores.
-- Run `node test.js` to audit 1,857 dates from November 16, 2026 through December 16, 2031. The test exhaustively checks all 33,426 moves, distinct schedules, a valley-wide initial disaster and exactly one solution per day. Generation continues beyond the tested range.
+- engine.js generates the date’s jobs, assigns one parcel per request, and models the spread of a missed spark. The solver discards boards without a unique solution. The original plan differs from the solution at three to five buildings.
+- game.js manages map controls, the planner, the timeline, hints, local records and sound.
+- town.js animates the weather, deliveries and impacts using Canvas 2D over three illustrated landscapes.
+- village.css handles the responsive layout.
 
-Deploy index.html, engine.js, town.js game.js and all three JPG files together after any changes.
+Run `node test.js` to enumerate all 729 plans on each of 1,857 dates from November 16, 2026 through December 16, 2031. The audit compares the simulator with an independent inventory check and verifies unique solutions, calendar transitions and the original disaster. Daily generation continues beyond those dates.
+
+Deploy index.html, village.css, engine.js, game.js, town.js, valley.jpg, winter.jpg and harvest.jpg together.
