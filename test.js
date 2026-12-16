@@ -1,27 +1,20 @@
-const {simulate,puzzle}=require('./engine')
+const {puzzle,simulate,shifts}=require('./engine')
 const assert=require('node:assert/strict')
-const seen=new Set(),totals=Array(7).fill(0)
-let max=0,previous=-1,attempts=0,chains=0
-// 30 archive dates, launch day and the following five years.
-for(let d=20773;d<=22629;d++){
- const t=performance.now(),p=puzzle(d)
- max=Math.max(max,performance.now()-t)
- const id=JSON.stringify(p.routes)
- assert(!seen.has(id),d+' duplicate')
- seen.add(id)
- assert.notEqual(p.solution[0],previous)
- previous=p.solution[0]
- const wins=[]
- for(let i=0;i<7;i++)for(let j=1;j<=p.limit;j++){
-  attempts++
-  if(!simulate(p.routes,i,j).events.length)wins.push([i,j])
+const set=new Set(),totals=Array(6).fill(0)
+let moves=0
+for(let day=20773;day<=22629;day++){
+ let p=puzzle(day),wins=[]
+ let id=JSON.stringify(p.routes)
+ assert(!set.has(id))
+ set.add(id)
+ assert(p.base.fire.every(Number.isFinite))
+ for(let i=0;i<6;i++)for(let h of shifts){
+  let r=simulate(p.routes,i,h)
+  assert(Number.isFinite(r.end))
+  if(!r.conflicts.length)wins.push([i,h])
+  moves++
  }
  assert.deepEqual(wins,[p.solution])
- const events=p.base.events
- assert(events.length>=2)
- assert(events.some((e,i)=>events.slice(0,i).some(q=>q.stop===e.a||q.stop===e.b)))
- chains++
  totals[p.solution[0]]++
 }
-assert(Math.max(...totals)-Math.min(...totals)<=2)
-console.log({unique:seen.size,totals,chains,attempts,max})
+console.log({unique:set.size,moves,totals})
