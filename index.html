@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Butterfly • The daily traffic puzzle</title>
+<style>
+*{box-sizing:border-box}
+:root{--ink:#223346;--paper:#fff5d9;--red:#c1422c}
+body{margin:0;color:var(--ink);background-color:#f6e9c7;background-image:linear-gradient(#bc94611c 1px,transparent 1px),linear-gradient(90deg,#bc94611c 1px,transparent 1px);background-size:20px 20px;font:bold 15px 'Courier New',monospace}
+main{width:min(96%,max(740px,108vh),1000px);margin:0 auto;padding:16px 0 26px}
+header,section,nav,.line,.toolbar,.row,footer{display:flex;align-items:center;gap:10px}
+header,section,footer{justify-content:space-between}
+h1,h2,p{margin:0}h1{font:bold clamp(32px,4vw,54px)/1 Georgia,serif;letter-spacing:-2.6px}
+h2{font:bold 28px Georgia}svg{width:58px;height:auto}
+button,select{cursor:pointer;background:var(--paper);color:inherit;font:inherit;border:2px solid var(--ink);border-radius:5px;min-height:36px;padding:6px 10px;box-shadow:0 3px var(--ink)}
+button:active,button[aria-pressed=true]{transform:translateY(2px);box-shadow:0 1px var(--ink)}
+button:focus-visible,input:focus-visible{outline:3px solid #04799c;outline-offset:3px}
+button:disabled{opacity:.52;cursor:default}
+@media(hover:hover){button:hover:not(:disabled){filter:brightness(.92)}}
+section{margin:14px 0 8px;font-size:14px;flex-wrap:wrap;gap:4px}
+#date{color:var(--red);text-transform:uppercase;letter-spacing:1px}
+.board{background:var(--ink);border:4px solid var(--ink);border-radius:7px;overflow:hidden;box-shadow:0 4px #b99b71}
+canvas{width:100%;display:block;image-rendering:pixelated;cursor:pointer}
+.toolbar{color:var(--paper);padding:8px 6px 5px;gap:7px}
+.toolbar button{background:#384d63;color:var(--paper);box-shadow:none;min-width:36px;border:1px solid #73828f;padding:4px}
+#clock{min-width:45px;text-align:center}
+.track{position:relative;flex:1;height:32px}
+input{width:100%;margin:0;position:absolute;inset:0;cursor:ew-resize;accent-color:#ffcc57}
+#marks{position:absolute;inset:0 8px;pointer-events:none}
+#marks i{position:absolute;top:0;width:3px;background:#ff8060;height:8px}
+#status{margin:14px 0 9px;min-height:19px;line-height:1.3}
+#status strong{color:var(--red)}
+.controls{display:flex;align-items:flex-end;gap:18px;justify-content:space-between}
+small{display:block;letter-spacing:1px;margin-bottom:6px;font-size:12px}
+.row{gap:6px}
+.row button{min-width:38px;height:42px;font-size:17px}
+.row button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:1px}
+#holds button[aria-pressed=true]{background:#ffcc57}
+#go,.primary{background:#b93828;color:white}
+#go{height:44px;flex:1;max-width:200px;font-size:17px}
+footer{margin-top:17px;border-top:2px dashed #b39b74;padding-top:10px;font-size:13px}
+.link{background:none;box-shadow:none;border:0;text-decoration:underline;padding:3px;min-height:28px}
+dialog{background:var(--paper);color:inherit;border:3px solid;border-radius:8px;box-shadow:5px 5px var(--ink);width:min(440px,93vw);line-height:1.5;padding:24px}
+dialog::backdrop{background:#19263abe}
+dialog p{margin:15px 0}
+dialog button{margin:3px}
+#close{float:right}
+#archive{display:grid;grid-template-columns:repeat(3,1fr);max-height:50vh;overflow:auto;padding-bottom:5px}
+#archive button{font-size:13px;padding:5px}
+@media(max-width:780px){
+main{padding-top:9px}.controls{gap:12px;flex-wrap:wrap}.controls>div:first-child{width:100%}
+#cars button{min-width:0;flex:1;padding:4px}#go{max-width:none}
+header,nav,.line{gap:5px}svg{width:36px}nav button{font-size:12px;padding:4px 6px}
+section,#status{font-size:13px}section{margin-top:10px}footer{font-size:12px}
+.toolbar{gap:4px;padding:5px 2px 2px;font-size:12px}.toolbar button{min-width:30px;min-height:32px}
+}
+@media(max-width:430px){h1{font-size:28px}svg{width:30px}#go{font-size:14px}nav button{padding:4px}#archive{grid-template-columns:repeat(2,1fr)}}
+
+@media(min-width:781px) and (max-height:840px){
+ main{width:min(96%,max(690px,calc((100vh - 254px)*1.7)));padding:6px 0}
+ h1{font-size:38px}svg{width:45px}section{margin:8px 0 5px}
+ .toolbar{padding:4px 4px 1px}#status{margin:9px 0 4px}
+ footer{margin-top:9px;padding-top:3px}.controls{gap:10px}.row button{height:37px}
+}
+@media(min-width:781px) and (min-height:841px){main{width:min(96%,calc((100vh - 324px)*1.7),1000px)}}
+@media(max-width:470px){nav button{font-size:11px}h1{font-size:25px;letter-spacing:-1.6px}.line{gap:3px}svg{width:26px}#status{min-height:35px}}
+@media(max-width:355px){header{flex-wrap:wrap}nav{width:100%}nav button{flex:1}}
+#scenes.compare{display:grid;grid-template-columns:1fr 1fr;gap:3px}
+#before,.caption{display:none}
+.compare #before,.compare .caption{display:block}
+.caption{text-align:center;color:var(--paper);padding:6px;font-size:13px}
+@media(max-width:650px){#scenes.compare{grid-template-columns:1fr}}
+#score{font-size:12px}
+#marks{pointer-events:auto;bottom:auto;height:9px}
+#marks i{cursor:pointer;width:12px;transform:translateX(-6px);height:12px;background:transparent;border-top:8px solid #ff8060;border-left:6px solid transparent;border-right:6px solid transparent}
+table{width:100%;text-align:center;font-size:14px;margin-top:15px}td,th{padding:4px 1px;background:#eee2c0}caption{margin-bottom:6px}dialog p{font-size:14px}
+</style></head>
+<body><main>
+<header><div class="line"><svg viewBox="0 0 32 26" aria-hidden="true" shape-rendering="crispEdges"><g id="wing"><path fill="#223346" d="M0 2H8V4H11V7H14V10H16V22H13V25H6V23H4V17H6V15H2V11H0Z"/><path fill="#ef643b" d="M2 4H7V6H10V9H12V12H14V14H8V12H4V10H2ZM7 16H13V20H11V23H7Z"/><path fill="#ffce62" d="M4 6H7V9H4ZM8 17H11V20H8Z"/><path fill="#223346" d="M12 1H14V4H16V9H15V5H13V3H12Z"/></g><use href="#wing" transform="translate(32) scale(-1 1)"/></svg><h1>Butterfly</h1></div>
+<nav><button id="sound" aria-label="Toggle sound">Sound off</button><button id="past">Archive</button><button id="help">How to play</button></nav></header>
+<section><span id="date"></span><span>Delay one departure. Clear every jam.</span></section>
+<div class="board"><div id="scenes"><div id="before"><div class="caption">Original</div><canvas id="ghost" width="480" height="282"></canvas></div><div><div class="caption" id="after"></div><canvas id="town" width="480" height="282" aria-label="Town traffic replay. Select a vehicle below to delay it."></canvas></div></div>
+<div class="toolbar"><button id="back" aria-label="Rewind">|◀</button><button id="play" aria-label="Play or pause">▶</button><span id="clock"></span><div class="track"><input id="time" aria-label="Replay time" type="range" min="0" step=".01" value="0"><div id="marks"></div></div><button id="speed">1×</button><button id="original">Original</button></div></div>
+<div id="status" role="status"></div>
+<div class="controls"><div><small>01 / VEHICLE</small><div class="row" id="cars"></div></div><div><small>02 / DELAY</small><div class="row" id="holds"></div></div><button id="go">Run change ▶</button></div>
+<footer><span id="score"></span><button class="link" id="hint">Get a hint</button><button class="link" id="report">Jam log</button></footer>
+</main>
+<dialog><button id="close" aria-label="Close">✕</button><div id="content"></div></dialog>
+<script src="engine.js"></script><script src="town.js"></script><script src="game.js"></script></body></html>
