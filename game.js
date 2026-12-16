@@ -121,7 +121,11 @@ function choose(i,j,book=false){
  if(plan===record.plan)return
  change(plan)
  beep(392+55*i)
- if(book){overview();$('cell'+i+j).focus({preventScroll:true})}
+  if(book){
+   const scroll=dialog.scrollTop
+   overview(activeSupply());dialog.scrollTop=scroll
+   $('cell'+i+j).focus({preventScroll:true})
+  }
  else dismiss()
 }
 function change(plan,undo=false){
@@ -133,19 +137,49 @@ function undo(){
  if(fresh()&&record.history.length&&!record.win)change(record.history.pop(),true)
 }
 $('undo').onclick=undo
-function overview(){
+function activeSupply(){
+ return dialog.querySelector('[data-supply][aria-pressed=true]')?.dataset.supply
+}
+function overview(tracked){
  if(record.win)return results()
+ const tasks=selected(p,record.plan)
+ const materials=[...new Set(p.options.flat().filter(t=>t.needs).map(t=>t.needs))].sort()
+ const ledger=materials.map(item=>{
+  const have=tasks.filter(t=>t.makes===item).length,need=tasks.filter(t=>t.needs===item).length
+  const label=have<need?'Short '+(need-have):have>need?(have-need)+' spare':need?'Matched':'Unused'
+  return `<button data-supply="${item}" aria-pressed="false" title="Show all jobs using or supplying ${item}">${icon(item)}<span>${item}<small class="${have<need?'bad':have===need&&need?'ok':''}">${label}</small></span></button>`
+ }).join('')
  const grid=p.options.map((row,i)=>`<button class="site" data-site="${i}">${names[i]}</button>`+
   row.map((t,j)=>`<button id="cell${i}${j}" title="${t.job}" aria-label="${names[i]}, ${t.job}, ${t.needs?t.needs+' to ':''}${t.makes}"
   aria-pressed="${j===+record.plan[i]}" class="${j===+record.plan[i]?'picked':''}">${recipe(t)}</button>`).join('')).join('')
  panel('Village planner · '+changes(record.plan)+' changed','All jobs',`<p>Make <b>${p.goals.map(g=>g.ward).join(' · ')}</b>. Pick one job per row. Each arrow uses one matching supply from another row.</p>
- <div class="grid">${grid}</div><p class="detail">Tap any building name for details. The first column is the original day.</p>
+ <div class="materials">${ledger}</div>
+ <p class="detail" id="tracking" role="status">Tap a supply to trace its jobs. The first column is the original day.</p>
+ <div class="grid">${grid}</div>
  <div class="row"><button class="primary" id="done">Back to town</button>
  <button id="revert" ${record.history.length?'':'disabled'}>Undo</button><button id="reset" ${record.plan===original?'disabled':''}>Reset jobs</button></div>`,true)
  p.options.forEach((row,i)=>row.forEach((t,j)=>$('cell'+i+j).onclick=()=>choose(i,j,true)))
+ const tags=[...dialog.querySelectorAll('[data-supply]')]
+ function track(item){
+  tags.forEach(b=>b.setAttribute('aria-pressed',b.dataset.supply===item))
+  const sources=[],users=[]
+  p.options.forEach((row,i)=>row.forEach((task,j)=>{
+   const match=item&&(task.makes===item||task.needs===item)
+   $('cell'+i+j).classList.toggle('match',!!match)
+   if(match&&task===tasks[i])(task.needs?users:sources).push(names[i])
+  }))
+  if(item)$('tracking').textContent=item+' from '+(sources.join(', ')||'no one')+' → '+(users.join(', ')||'no requests')+'.'
+ }
+ const prompt=$('tracking').textContent
+ tags.forEach(b=>b.onclick=()=>{
+  const wasOn=b.getAttribute('aria-pressed')==='true'
+  track(wasOn?null:b.dataset.supply)
+  if(wasOn)$('tracking').textContent=prompt
+ })
+ if(tracked&&materials.includes(tracked))track(tracked)
  $('done').onclick=()=>dismiss(true)
- $('revert').onclick=()=>{undo();overview()}
- $('reset').onclick=()=>{if(fresh()){change(original);overview()}}
+ $('revert').onclick=()=>{undo();overview(activeSupply())}
+ $('reset').onclick=()=>{if(fresh()){change(original);overview(activeSupply())}}
  connect()
 }
 $('plan').onclick=overview
@@ -229,8 +263,10 @@ function caption(){
   const i=run.tasks.findIndex((t,k)=>t.needs&&run.deliveries[k]<0)
   return i<0?'Afternoon · The villagers take their gifts to the rooftops.':`Afternoon · No ${run.tasks[i].needs} left for ${people[i]} at the ${names[i]}.`
  }
- const e=run.first&&time>=run.first.t?run.first:run.impacts.findLast(e=>time>=e.t)
- return e.from<0?`Dusk · Without a ${e.ward}, the ${names[e.to]} takes the first hit.`:`Dusk · ${people[e.from]} protects the ${names[e.to]} with a ${e.ward}.`
+ const e=run.impacts.findLast(e=>time>=e.t)
+ const spread=run.fire.map((t,i)=>({t,i})).filter(({t,i})=>run.parent[i]>=0&&time>=t&&t>e.t).sort((a,b)=>b.t-a.t)[0]
+ if(spread)return `Dusk · Fire spreads from the ${names[run.parent[spread.i]]} to the ${names[spread.i]}.`
+ return e.from<0?`Dusk · Without a ${e.ward}, the ${names[e.to]} takes a hit.`:`Dusk · ${people[e.from]} protects the ${names[e.to]} with a ${e.ward}.`
 }
 function refresh(){
  const status=caption()
@@ -328,7 +364,7 @@ $('action').onclick=()=>{
 }
 function results(){
  const n=record.tries.length
- const msg=`Butterfly #${day-launch+1} · ${p.edition.title}\n🦋 ${n} run${n===1?'':'s'} · ${changes(record.plan)} changes · ${record.hints} jobs revealed\nhttps://butterfly-town.vercel.app/`
+ const msg=`Butterfly #${day-launch+1} · ${p.edition.title}\n🦋 ${n} run${n===1?'':'s'} · ${changes(record.plan)} changes · ${record.hints} jobs revealed\nhttps://notagai.github.io/BUTTERFLY/`
  const solved=resolve(p,record.plan)
  const list=solved.keepers.map((i,k)=>{
   const source=solved.deliveries[i]
