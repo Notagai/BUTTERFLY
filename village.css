@@ -217,3 +217,12 @@ footer{background:#151835bf;padding:3px 12px}
 @media(max-width:899px){#review[style*="z-index"]{flex-direction:column;padding:14px}#review[style*="z-index"] #specimen{width:150px;max-width:50%}#review[style*="z-index"] #receipt{width:85%;font-size:16px}}
 
 #review[style*="z-index"]{position:fixed;inset:50% auto auto 50%;width:min(320px,88vw);margin:0;translate:-50% -50%;padding:20px}
+
+#archiveTools{grid-column:1/-1;margin-top:16px}
+#calendar,#today{font:22px var(--type);padding:6px 14px}
+.dates{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;text-align:center}
+.dates button{padding:4px 0;font:22px var(--type)}
+.dates span{font:19px var(--type);color:var(--mint)}
+#content h3{margin:14px 0 6px;color:var(--gold);font:25px var(--type)}
+#content .archiveNote{font-size:15px;line-height:1.4;margin:10px 0}
+dialog:has(.dates){width:min(490px,95vw);max-height:92dvh;overflow:auto}

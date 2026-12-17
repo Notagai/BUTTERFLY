@@ -16,8 +16,10 @@ async function init(){
  sync('state')
 }
 async function call(action,extra={}){
- const accessToken=await identity()
- const res=await fetch(api,{method:'POST',credentials:'omit',cache:'no-store',body:JSON.stringify({action,token,accessToken,day:session?.day,...extra}),signal:AbortSignal.timeout(8500)})
+ const practice=extra.practice??(session?.practice&&action!=='board'?session.day:0)
+ const fields=practice?{practice,prior:action==='start'?[]:(session?.words||[]).map(r=>r[0]),until:session?.until}:{}
+ const accessToken=practice?null:await identity()
+ const res=await fetch(api,{method:'POST',credentials:'omit',cache:'no-store',body:JSON.stringify({action,token,accessToken,day:session?.day,...fields,...extra}),signal:AbortSignal.timeout(8500)})
  if(res.status===401){$('account').disabled=false;throw Error('Sign in again')}
  if(!res.ok)throw Error('offline')
  const data=await res.json()
@@ -68,6 +70,13 @@ function draw(d,previous){
  const active=d.state==='playing'
  if(dialog.open&&d.state!==previous?.state)dialog.close()
  session=d
+ $('calendar').disabled=false
+ $('calendar').hidden=active
+ $('today').hidden=!d.practice
+ $('archiveTools').hidden=active&&!d.practice
+ $('next').hidden=!!d.practice
+ $('share').hidden=!!d.practice
+ $('board').hidden=!!d.practice
  document.body.className=d.state
  goal=Math.max(0,Math.min(1.5,(d.score||0)/100))
  $('day').textContent='FLIGHT #'+String(d.number).padStart(3,'0')+' · '+new Date(d.day*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).toUpperCase()
@@ -75,6 +84,7 @@ function draw(d,previous){
   const zone=['MEADOW','CLOUDS','SUNSET','TWILIGHT','ORBIT','AURORA','STAR GARDEN'][Math.floor(goal*4)]
   $('day').textContent=zone+' · '+Math.round(goal*100)+' KM'
  }
+ if(d.practice)$('day').textContent='PRACTICE · '+shortDate(d.day)
  $('intro').hidden=d.state!=='ready';$('results').hidden=d.state!=='over';$('game').hidden=!active
  $('account').disabled=$('board').disabled=$('help').disabled=active
  if(d.state==='ready'){
@@ -101,8 +111,8 @@ function draw(d,previous){
   $('outcome').textContent=d.words.length===5?'ALL 7 CLUES · FLIGHT COMPLETE':'TIME’S UP · FLIGHT COMPLETE'
   $('score').textContent=d.score+' points'
   $('scored').innerHTML=chips(d)
-  $('table').innerHTML=table(d)
-  $('refresh').textContent='Refresh'
+  $('table').innerHTML=d.practice?'<p>Practice · '+shortDate(d.day)+' · Unranked</p>':table(d)
+  $('refresh').textContent=d.practice?'Play again':'Refresh'
   clock()
  }
  reviewWord(d,previous)
@@ -116,8 +126,9 @@ async function sync(action,extra={}){
  try{
   const data=await call(action,extra)
   locking=false;retryAt=0
-  draw(data,prev)
+  draw(data,action==='start'?null:prev)
  }catch{
+  if(extra.practice){show('Puzzle calendar','<p>Couldn’t load this flight. Close and try again.</p>');return}
   retryAt=Date.now()+3000
   if(!session||session.state==='ready'){
    $('start').textContent='Reconnect'
@@ -144,7 +155,7 @@ $('answer').onsubmit=e=>{
  sync('guess',{word,step:session.words.length})
 }
 $('start').onclick=()=>sync(!session||retryAt?'state':'start')
-$('refresh').onclick=()=>sync('state')
+$('refresh').onclick=()=>sync(session?.practice?'start':'state')
 $('share').onclick=async()=>{
  let text='BUTTERFLY #'+session.number+' · '+session.score+' points\n'+session.words.map(([,points])=>'+'+points).join('  ')+'\nhttps://notagai.github.io/BUTTERFLY/'
  try{await navigator.clipboard.writeText(text);$('share').textContent='Copied!';setTimeout(()=>$('share').textContent='Share score',1800)}
@@ -260,4 +271,29 @@ function reviewWord(d,previous){
   reveal.onfinish=()=>{veil.hidden=true;card.style.zIndex=''}
  }
  if(!reduced&&word)receipt.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340})
+}
+
+const utcDate=day=>new Date(day*86400000)
+const shortDate=day=>utcDate(day).toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric'}).toUpperCase()
+$('today').onclick=()=>location.reload()
+$('calendar').onclick=()=>{
+ if(waiting||!session||session.state==='playing')return
+ const today=session.calendarDay||session.day
+ let html='<p class="archiveNote">Replay the past 30 days for practice. Your daily score stays separate.</p>'
+ for(let date=today-30;date<=today;date++){
+  const dt=utcDate(date)
+  if(date===today-30||dt.getUTCDate()===1){
+   if(date!==today-30)html+='</div>'
+   html+='<h3>'+dt.toLocaleDateString('en-US',{timeZone:'UTC',month:'long',year:'numeric'})+'</h3><div class="dates">'
+   html+=['Su','Mo','Tu','We','Th','Fr','Sa'].map(s=>'<span>'+s+'</span>').join('')+'<i></i>'.repeat(dt.getUTCDay())
+  }
+  html+='<button data-day="'+date+'" aria-label="'+shortDate(date)+(date===today?' today':' practice')+'" '+(date===today?'class="go"':'')+'>'+dt.getUTCDate()+'</button>'
+ }
+ show('Puzzle calendar',html+'</div><p class="archiveNote">Gold marks today. Pick a past date to start the 30-second clock. Dates before launch are bonus puzzles.</p>')
+ $('content').querySelectorAll('[data-day]').forEach(btn=>btn.onclick=()=>{
+  const date=Number(btn.dataset.day)
+  dialog.close()
+  if(date===today){if(session.practice)location.reload();return}
+  sync('start',{practice:date})
+ })
 }
