@@ -1,4 +1,4 @@
-const {puzzle,simulate,resolve,original,changes,plans,today,resetAt,launch}=require('./engine')
+const {pairsFor,puzzle,simulate,resolve,original,changes,plans,today,resetAt,launch}=require('./engine')
 const assert=require('node:assert/strict')
 
 // Independent feasibility test. Do not rely on delivery order or on the
@@ -34,10 +34,31 @@ function verifyEvents(run){
  assert.equal(run.impacts.length,3)
  assert.equal(run.events.filter(e=>e.kind==='spread'||e.kind==='spark'&&e.from<0).length,run.win?0:6)
 }
+// Every daily solution must be reachable through pair selection alone,
+ // even if a competing job would normally grab the supply first.
+function checkPairs(p){
+ const solved=resolve(p,p.solution)
+ for(const order of [[0,1,2],[2,0,1],[1,2,0],[2,1,0],[1,0,2],[0,2,1]]){
+  let plan=original
+  for(const k of order){
+   const maker=solved.keepers[k],helper=solved.deliveries[maker]
+   const options=pairsFor(p,plan,k)
+   for(const c of options){
+    assert.equal(c.result.keepers[k],c.maker)
+    assert.equal(c.result.deliveries[c.maker],c.helper)
+   }
+   plan=options.find(c=>c.maker===maker&&c.helper===helper).plan
+  }
+  assert.equal(plan.slice(0,6),p.solution)
+  assert.equal(changes(plan),p.difficulty)
+  assert(resolve(p,plan).win)
+ }
+}
 const ids=new Set(),totals=[0,0,0]
 let previous,count=0
 for(let day=launch-30;day<=launch+1826;day++){
  const p=puzzle(day)
+ checkPairs(p)
  assert.equal(today(resetAt(day)-1),day)
  assert.equal(today(resetAt(day)),day+1)
  assert.equal(new Set(p.goals.map(g=>g.to)).size,3)
@@ -76,4 +97,3 @@ for(let day=launch-30;day<=launch+1826;day++){
  if(day%30===0)assert.deepEqual(p,puzzle(day))
 }
 console.log({days:ids.size,plans:count,byChanges:totals})
-

@@ -268,3 +268,67 @@ dialog.wide{width:min(840px,96vw)}
  .goalTitle strong{font-size:16px}
 }
 
+
+.learning :is(.bar,.actions,#under,#stats,#help,#goals,#timeline){display:none!important}
+.learning .board{grid-template-rows:minmax(0,1fr) auto auto}
+.learning #status{padding:10px 16px 20px;min-height:3em}
+.learning #scroll{flex:1}
+.learning #map{background:#171425}
+#lessonBar{position:absolute;bottom:0;right:0;z-index:5}
+.learning .board{position:relative}
+.learning #lessonBar{position:static;order:3;text-align:center;background:#241e30;padding-bottom:13px}
+#skipLesson{border:none;color:var(--dim);text-decoration:underline;background:none;font-size:15px}
+#lesson{padding:12px 20px 20px}
+#lesson p{margin:18px 0}
+#practiceNext{width:100%;font-size:18px;padding:14px}
+.demo:disabled{opacity:1}
+.focusRoof .sign{outline:4px solid #ffd085;outline-offset:4px;animation:invite 1.7s infinite ease-in-out;background:#fff1c7}
+.focusRoof .sign :is(b,.recipe){color:#3b2032}
+@keyframes invite{50%{transform:translateY(-7px);box-shadow:0 0 35px 10px #ff9532}}
+#miniSteps{padding:0;list-style-position:inside;margin:0}
+#miniSteps li{border-left:3px solid #796278;padding:12px;margin:8px 0;line-height:1.5}
+#miniSteps .now{background:#543849;border-color:#ffcd79;color:#fff1c7}
+.pair{display:grid;width:100%;text-align:left;gap:10px;padding:16px;margin:12px 0;border:1px solid #9f805f;background:#201b2b;font-weight:400}
+.pairRow{display:flex;gap:12px;line-height:1.45;align-items:center}
+.pairRow .icon{width:32px;height:32px}
+.pair strong,.rescue em{display:block;font-style:normal;font-weight:650;color:#ffda8e}
+.pair small{font-size:15px}
+.pair:disabled{opacity:.78}
+.pair strong{padding-top:10px;border-top:1px solid #705346}
+.rescue{text-align:left;display:grid;gap:6px;padding:12px 14px;background:#201928;border-color:#bb8459}
+.rescue>span{display:flex;align-items:center;gap:9px}
+.rescue strong{font:600 clamp(19px,1.5vw,25px) Georgia}
+.rescue small{font:400 clamp(16px,1.17vw,21px)/1.4 system-ui}
+.rescue b{margin-left:auto;color:#ffb29c;font-size:14px}
+.rescue.safe{border-color:#618978}
+.rescue.safe :is(em,b){color:#a2e8c3}
+.place.risk:not(.hit) .sign{background:#532233;border-color:#ffab80}
+.place.risk:not(.hit) .sign :is(b,.recipe){color:#fff1d3}
+.place.covered:not(.hit) .sign{background:#133b39;border-color:#9de6bc}
+.place.covered:not(.hit) .sign :is(b,.recipe){color:#c7ffe0}
+@media(max-width:850px),(max-aspect-ratio:11/10){
+ .learning .board{grid-template-rows:clamp(225px,39dvh,65vw) auto auto}
+ .learning #status{padding:8px 10px;min-height:2.5em}
+ .learning #lessonBar{padding:0}
+ .learning aside{min-height:290px}
+ #lesson{padding:5px 12px 12px}
+ #practiceNext{margin:0;font-size:16px;padding:10px}
+ .rescue{padding:8px 12px;gap:4px}
+ .pairRow{font-size:15px;line-height:1.3}
+ .learning #lead{font-size:16px}
+ #miniSteps li{margin:3px;padding:7px;font-size:15px}
+}
+@media(max-height:560px) and (min-width:690px) and (orientation:landscape){
+ .learning .board{grid-template-rows:minmax(0,1fr) auto auto}
+ .learning #phase{display:none}
+ .learning .heading h2{display:block;font-size:20px}
+ .learning #lead{font-size:14px}
+ .learning aside{min-height:0}
+}
+@media(prefers-reduced-motion:reduce){.focusRoof .sign{animation:none}}
+
+#panel:has([data-team]) .pair{padding:12px;gap:6px}
+#panel:has([data-team]) .pairRow{line-height:1.3}
+#panel:has([data-team]) .pairRow .icon{width:25px;height:25px}
+#panel:has([data-team]) .pair strong{padding-top:6px}
+#panel:has([data-team]) .pair:disabled{border-color:#89cdac}

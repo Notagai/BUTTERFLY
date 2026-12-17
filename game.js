@@ -2,12 +2,12 @@ const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
 const stamp=d=>new Date(d*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
 const key=d=>'bf-favours-v1:'+d
 const records=new Map()
-let p,day,record,run,time,undefineding,autoReport,rate=1,sound=false,audio,last=performance.now(),lastRender=-100,pausedByMenu=false
+let p,day,record,run,time,playing,autoReport,rate=1,sound=false,audio,last=performance.now(),lastRender=-100,pausedByMenu=false
 
 function read(d){
  try{
   const item=JSON.parse(localStorage.getItem(key(d)))
-  if(item&&/^[012]{6}$/.test(item.plan)&&Array.isArray(item.tries)&&Array.isArray(item.history))return item
+  if(item&&/^[012]{6}(?::(?:[0-5]{2}|--){3})?$/.test(item.plan)&&Array.isArray(item.tries)&&Array.isArray(item.history))return item
  }catch{}
  return records.get(d)||{plan:original,tries:[],history:[],win:false,hints:0}
 }
@@ -74,7 +74,7 @@ dialog.onclick=e=>{
 let hovered=-1
 function focusSite(i){
  hovered=i
- if(!playing&&!time)refresh()
+ if(!inLesson()&&!playing&&!time)refresh()
 }
 const buttons=sites.map(([x,y],i)=>{
  const b=document.createElement('button')
@@ -82,7 +82,12 @@ const buttons=sites.map(([x,y],i)=>{
  b.onfocus=()=>focusSite(i)
  b.onpointerleave=b.onblur=()=>focusSite(-1)
  b.style.left=x/10+'%';b.style.top=y<200?'47%':'88%'
- b.onclick=()=>inspect(i)
+ b.onclick=()=>{
+  if(inLesson())return practice(1)
+  const k=p.goals.findIndex(g=>g.to===i)
+  if(k>=0)return teams(k)
+  inspect(i)
+ }
  $('map').append(b);return b
 })
 function recipe(t){
@@ -100,13 +105,7 @@ function links(list){
 function connect(){
  for(const b of dialog.querySelectorAll('[data-site]'))b.onclick=()=>inspect(+b.dataset.site,b.dataset.item)
 }
-function goal(i){
- const {ward,to}=p.goals[i]
- panel('Dusk · '+names[to],icon(ward)+ward,`<p>${wards[ward]} above the ${names[to]}. Choose a maker below, then select the matching job. A second villager must supply the material.</p>
- <h3>Who can help</h3>${links(optionsFor(ward))}
- <p class="detail">✓ means selected. Each villager can only do one job.</p>`)
- connect()
-}
+function goal(i){teams(i)}
 function inspect(i,focusItem){
  if(record.win)return results()
  const current=+record.plan[i],task=p.options[i][current]
@@ -126,7 +125,7 @@ function inspect(i,focusItem){
 }
 function choose(i,j,book=false){
  if(!fresh()||record.win)return
- const plan=record.plan.slice(0,i)+j+record.plan.slice(i+1)
+ const plan=editJob(record.plan,i,j)
  if(plan===record.plan)return
  change(plan)
  beep(392+55*i)
@@ -138,6 +137,7 @@ function choose(i,j,book=false){
  else dismiss()
 }
 function change(plan,undo=false){
+ notice=""
  if(!undo)record.history=record.history.slice(-59).concat(record.plan)
  record.plan=plan
  save();pausedByMenu=false;load(plan)
@@ -193,19 +193,14 @@ function overview(tracked){
 }
 $('plan').onclick=overview
 function hint(){
- const current=resolve(p,record.plan)
- const mismatch=current.tasks.findIndex((t,i)=>t.needs&&current.deliveries[i]<0)
- const missing=p.goals.find((g,i)=>current.keepers[i]<0)
- let clue='Every roof has a helper and every helper has supplies. Try running the day.'
- if(mismatch>=0){
-  const t=current.tasks[mismatch]
-  clue=`${people[mismatch]} at the ${names[mismatch]} needs <b>${t.needs}</b> for the ${t.makes}. Check ${optionsFor(t.needs,mismatch).map(o=>names[o.i]).join(' or ')}. One supply can’t serve two jobs.`
- }else if(missing){
-  clue=`The ${names[missing.to]} still needs a <b>${missing.ward}</b>. Tap the gift in the sidebar to see who can help.`
- }
- panel('Free clue','Follow the supplies',`<p>${clue}</p><p>There are six villagers. You need <b>three suppliers</b> and <b>three different rescues</b>.</p><div class="row"><button id="book">All jobs</button>${missing?'<button id="reveal">Reveal one job</button>':''}</div>`)
- $('book').onclick=overview
- if(missing)$('reveal').onclick=()=>{
+ const r=resolve(p,record.plan),missing=r.keepers.findIndex(i=>i<0)
+ if(missing<0)return panel('Ready for dusk','All roofs protected','<p>Close this tip and press Run day to see your rescue.</p>')
+ const target=p.goals[missing]
+ const safe=pairsFor(p,record.plan,missing).some(c=>c.result.keepers[missing]>=0&&r.keepers.every((x,i)=>x<0||c.result.keepers[i]>=0))
+ const advice=safe?'Try a pair for the '+names[target.to]+' that keeps the other roofs covered.':'Try changing a pair on an already protected roof. That can free someone to help the '+names[target.to]+'.'
+ panel('Free clue','Who can switch jobs?',`<p>${advice}</p><div class="row"><button id="book">Protect ${names[target.to]}</button><button id="reveal">Reveal one job</button></div>`)
+ $('book').onclick=()=>teams(missing)
+ $('reveal').onclick=()=>{
   if(!fresh())return
   const i=[...record.plan].findIndex((c,k)=>c!==p.solution[k])
   const t=p.options[i][p.solution[i]]
@@ -218,29 +213,14 @@ function hint(){
 function buildChain(){
  $('scroll').scrollTop=0
  $('goals').innerHTML=p.goals.map(({ward,to},k)=>{
-  const made=run.keepers[k],i=made<0?run.tasks.findIndex(t=>t.makes===ward):made
-  const source=run.deliveries[i],need=run.tasks[i]?.needs
-  const copies=run.tasks.filter(t=>t.makes===ward).length
-  const detail=i<0?'No one makes '+ward+'.':made<0?
-   names[i]+' needs '+need+' to make '+ward+'.':
-   names[source]+' sends '+need+' to '+names[i]+'.'+(copies>1?' Only one '+ward+' is needed.':'')
-  return `<article>
-   <button class="goalTitle" data-goal="${k}">${icon(ward)}<strong>${ward} <i>→</i> ${names[to]}</strong><span>›</span></button>
-   <p>${detail}</p>
-   <button class="fix ${made<0?'bad':'ok'}" data-fix="${k}">${i<0?'＋ Choose a maker':made<0?'＋ Find '+need:'✓ Ready · Review jobs'}</button>
-  </article>`
+  const maker=run.keepers[k],helper=run.deliveries[maker],ready=maker>=0
+  return `<button class="rescue ${ready?'safe':''}" data-goal="${k}">
+   <span>${icon(ward)}<strong>${names[to]}</strong><b>${ready?'✓ Ready':'At risk'}</b></span>
+   <small>${actions[ward]}.</small>
+   <em>${ready?people[helper]+' + '+people[maker]+' · Review':'Pick two neighbours'} ›</em>
+  </button>`
  }).join('')
- $('goals').querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>goal(+b.dataset.goal))
- $('goals').querySelectorAll('[data-fix]').forEach(b=>b.onclick=()=>{
-  const k=+b.dataset.fix,ward=p.goals[k].ward
-  const i=run.tasks.findIndex(t=>t.makes===ward)
-  if(record.win)return results()
-  if(i<0||run.keepers[k]>=0)return goal(k)
-  const item=run.tasks[i].needs
-  panel('Supply for the '+names[i],icon(item)+'Find '+item,`<p>${people[i]} needs one ${item} to make ${ward}. Choose a supplier, then select the job that gives ${item}.</p>${links(optionsFor(item,i))}
-   <h3>Or change the maker</h3><button id="otherMaker">Who else can make ${ward}?</button>`)
-  connect();$('otherMaker').onclick=()=>goal(k)
- })
+ $('goals').querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>teams(+b.dataset.goal))
  $('timeline').innerHTML=run.events.map((e,i)=>{
   const bad=e.kind==='short'||e.kind==='missing'||e.kind==='spread'||(e.kind==='spark'&&e.from<0)
   return `<button class="event ${bad?'broken':''}" data-event="${i}">
@@ -262,9 +242,10 @@ function updateChain(){
  lastEvent=finished?-3:i
  $('goals').hidden=!!e;$('timeline').hidden=!e
  $('phase').textContent=e?(finished?'Day complete':phaseNames[e.kind]+' · '+(i+1)+' of '+run.events.length):
-   run.keepers.filter(k=>k>=0).length+' of 3 gifts ready'
+   run.keepers.filter(k=>k>=0).length+' of 3 roofs protected'
+ $('heading').textContent=e?'Chain of events':record.win?'Village saved':run.win?'Ready for dusk':'Save the village'
  $('lead').textContent=e?'Tap an event to pause there. Tap ↶ to return to your plan.':
-   'Catch all three sparks at dusk. Each gift needs a maker and a supplier. Tap a building to change its job.'
+   (run.win?'All three roofs have help. '+(record.win?'Replay the day to see how they did it.':'Press Run day to watch your plan work.'):'Three sparks will fall at dusk. Pick a pair for each roof. Each neighbour can do only one job.')
  buttons.forEach((b,j)=>{
   b.classList.toggle('danger',!!e&&(e.kind==='spread'||e.from<0))
   b.classList.toggle('active',!!e&&!finished&&e.to===j)
@@ -303,6 +284,7 @@ document.addEventListener('fullscreenchange',()=>{
  full.title=full.getAttribute('aria-label')+' (F)'
 })
 document.addEventListener('keydown',e=>{
+ if(inLesson()&&e.key.toLowerCase()!=='f')return
  if(dialog.open||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return
  if(e.key.toLowerCase()==='f'&&!full.hidden)full.click()
  if(e.target.matches('input,button'))return
@@ -311,6 +293,8 @@ document.addEventListener('keydown',e=>{
  if(e.key==='ArrowLeft')activeEvent()>0?seek(activeEvent()-1):$('back').click()
 })
 function start(){
+ if(inLesson())return
+ notice='';preview=null
  day=today();record=read(day);p=puzzle(day)
  if(dialog.open)dialog.close()
  pausedByMenu=false
@@ -323,7 +307,7 @@ function pending(){
 }
 function load(plan,auto=false,report=false){
  run=simulate(p,plan)
- time=0;playing=auto;autoReport=report;buildChain()
+ preview=null;time=0;playing=auto;autoReport=report;buildChain()
  $('time').max=run.end
  $('time').disabled=pending()
  $('marker').hidden=!run.first||pending()||autoReport
@@ -332,7 +316,12 @@ function load(plan,auto=false,report=false){
   const t=run.tasks[i]
   b.title=people[i]+' · '+t.job
   b.className='place'+(plan[i]!=='0'?' chosen':'')
-  b.innerHTML=`<span class="sign"><b>${names[i]}</b>${t.needs?recipe(t):'<span class="recipe">Gives '+t.makes+'</span>'}</span>`
+  const k=p.goals.findIndex(g=>g.to===i)
+  const ready=run.keepers[k]>=0
+  b.classList.toggle('roof',k>=0)
+  if(k>=0)b.classList.add(ready?'covered':'risk')
+  b.innerHTML=`<span class="sign"><b>${names[i]}</b><span class="recipe">${k<0?people[i]+' · Jobs':ready?'✓ Protected':'⚠ Protect'}</span></span>`
+  if(k>=0)b.title='Choose a pair for the '+names[i]
  })
  const n=record.tries.length
  $('undo').disabled=!record.history.length||record.win
@@ -343,30 +332,37 @@ function load(plan,auto=false,report=false){
  refresh()
 }
 function caption(){
- if(time>=run.end)return run.win?'All three sparks caught. The village is safe.':`${run.keepers.filter(i=>i>=0).length}/3 caught. The ${names[run.first.to]} needed a ${run.first.ward}.`
+ if(time>=run.end)return run.win?'All three sparks caught. The village is safe.':`${run.keepers.filter(i=>i>=0).length}/3 caught. Protect the ${names[run.first.to]} first.`
  if(time===0&&!playing){
   if(record.win)return run.win?'Town saved. Replay your plan or share your score.':'Watching the original day. Your solution is saved.'
+  if(notice&&hovered<0)return notice
   if(hovered>=0&&!dialog.open){
+   const target=p.goals.find(g=>g.to===hovered)
+   if(target)return actions[target.ward]+' at the '+names[hovered]+'. Click to choose a pair.'
    const task=run.tasks[hovered]
    const other=task.needs?run.deliveries[hovered]:run.deliveries.indexOf(hovered)
    const note=other<0?(task.needs?'Needs '+task.needs:'Spare '+task.makes):
     (task.needs?task.needs+' from ':task.makes+' to ')+names[other]
    return people[hovered]+' · '+task.job+' · '+note
   }
-  if(run.plan===original)return 'Press Watch day to see what goes wrong, or choose a missing gift to fix it.'
+  if(run.plan===original)return 'Tap a roof marked ⚠ Protect to choose who will save it.'
   if(!pending())return 'You’ve tried these jobs. Replay for free or change the plan.'
-  if(run.win)return 'All three gifts are ready. Press Run day to save the village.'
+  if(run.win)return 'All three roofs are covered. Press Run day to save the village.'
   return 'Tap Run day to test your changes, or keep planning.'
  }
  const e=run.events[Math.max(0,activeEvent())]
  return e.title+' · '+e.text
 }
 function refresh(){
+ if(inLesson())return
  const status=caption()
  if($('status').textContent!==status)$('status').textContent=status
  const current=run.events[activeEvent()]
  buttons.forEach((b,i)=>{
   b.classList.toggle('hit',time>=run.fire[i])
+  const label=b.querySelector('.recipe')
+  const sub=current?(time>=run.fire[i]?'On fire':people[i]):b.classList.contains('roof')?(b.classList.contains('covered')?'✓ Protected':'⚠ Protect'):people[i]+' · Jobs'
+  if(label.textContent!==sub)label.textContent=sub
   b.classList.toggle('inFlight',!!current&&time<current.t&&['supply','gift','spread'].includes(current.kind)&&current.to!==i&&current.from!==i)
  })
  updateChain()
@@ -409,14 +405,17 @@ $('time').oninput=e=>{
 }
 $('back').onclick=()=>{playing=false;time=0;refresh()}
 $('speed').onclick=()=>{rate=rate===1?2:rate===2?4:rate===4?.5:1;$('speed').textContent=rate+'×'}
-$('help').onclick=()=>panel('One puzzle a day','Save the village',`<p>Three sparks will fall at dusk. Each roof in the list needs a different gift. Miss one and the fire spreads.</p>
- <p><b>Tap a building.</b> Give each of the six villagers one job. <b>Gives Paper</b> means they send one sheet to another building.</p>
- <p><b>Paper → Kite</b> means they use one Paper to make a Kite. You’ll need someone else supplying Paper. Two jobs using Paper need two suppliers.</p>
- <p><b>All jobs</b> lets you plan the whole day. The villagers deliver everything automatically, so you can make changes in any order.</p>
- <p><b>Run day</b> tests the plan. Retries are unlimited. Only different plans count toward your score. Watch the original and replay for free.</p>
- <p>Tap any event to pause there. Use <b>▶│</b> to step forward and <b>↶</b> to return to your plan. Press <b>F</b> for full screen.</p>
- <button id="got" class="primary">Got it</button>`)
-$('panel').addEventListener('click',e=>{if(e.target.id==='got')dismiss(true)})
+$('skipLesson').onclick=exitPractice
+$('help').onclick=()=>panel('How to play','Stop the fire',`<p>Three sparks will hit the village. If even one roof catches fire, flames spread to its neighbours.</p>
+ <p><b>1. Tap a roof marked ⚠ Protect.</b> Choose two neighbours. One sends something and the other uses it to stop a spark.</p>
+ <p><b>2. Cover all three roofs.</b> A neighbour can only do one job. A warning tells you when a change leaves another roof without help. Use Undo or try a different pair.</p>
+ <p><b>3. Press Run day.</b> See what happened, rewind and try again. Only new plans count. Nothing is timed.</p>
+ <p class="detail">For finer control, All jobs lets you assign each neighbour separately. A job like Paper → Kite needs paper from someone else. Two paper jobs need two people sending paper.</p>
+ <div class="row"><button class="primary" id="practiceAgain">Try a practice rescue</button><button id="got">Back to village</button></div>`)
+$('panel').addEventListener('click',e=>{
+ if(e.target.id==='got')dismiss(true)
+ if(e.target.id==='practiceAgain')practice()
+})
 $('stats').onclick=()=>{
  let tally=0,played=0
  for(let d=launch;d<=day;d++){
@@ -437,14 +436,14 @@ function reportDay(plan=run.plan){
  const rows=review.impacts.map(({from,ward,to},k)=>{
   const supplier=review.deliveries[from]
   const i=review.tasks.findIndex(t=>t.makes===ward)
-  const missed=i<0?'No one made a '+ward:names[i]+' needed '+review.tasks[i].needs
+  const missed=i<0?'No one could '+purpose[ward]:names[i]+' needed '+material[review.tasks[i].needs]
   return `<button class="choice" data-goal="${k}">${icon(ward)}<span><strong>${names[to]} · ${ward}</strong>
    <small>${from<0?missed:names[supplier]+' sent '+review.tasks[from].needs+' to '+names[from]}</small></span>
    <em class="${from<0?'bad':'ok'}">${from<0?'Miss':'Caught'}</em></button>`
  }).join('')
  const restore=!record.win&&record.plan!==plan
  panel(plan===original?'Original day':'Run '+(record.tries.indexOf(plan)+1),review.keepers.filter(i=>i>=0).length+' of 3 caught',`${rows}
- <p>${review.win?'All three gifts arrived in time.':'The first spark got through at the '+names[review.first.to]+'. Tap a gift to find a helper.'}</p>
+ <p>${review.win?'All three roofs were protected.':'The first spark got through at the '+names[review.first.to]+'. Tap a roof to choose a pair.'}</p>
  <div class="row">${restore?'<button class="primary" id="restore">Restore these jobs</button>':''}
  <button id="edit">${record.win?'Results':'All jobs'}</button>${record.win?'':'<button id="clue">Hint</button>'}</div>`)
  dialog.querySelectorAll('[data-goal]').forEach(b=>b.onclick=()=>goal(+b.dataset.goal))
@@ -464,7 +463,7 @@ function results(){
  const solved=resolve(p,record.plan)
  const list=solved.keepers.map((i,k)=>{
   const source=solved.deliveries[i]
-  return `<div class="line">${icon(p.goals[k].ward)}<div><b>${names[source]} → ${names[i]}</b><br>${solved.tasks[i].needs} became a ${solved.tasks[i].makes} for the ${names[p.goals[k].to]}.</div></div>`
+  return `<div class="line">${icon(p.goals[k].ward)}<div><b>${names[source]} → ${names[i]}</b><br>${people[source]} sent ${material[solved.tasks[i].needs]} so ${people[i]} could ${purpose[solved.tasks[i].makes]} at the ${names[p.goals[k].to]}.</div></div>`
  }).join('')
  panel('Daily #'+(day-launch+1)+' · '+p.edition.title,'Town saved!',`<p>${changes(record.plan)} jobs changed · ${n} run${n===1?'':'s'} · ${record.hints} revealed</p>${list}
  <div class="row"><button id="share" class="primary">Share score</button><button id="solution">Watch fix</button><button id="original">Original</button></div>
@@ -477,12 +476,15 @@ function results(){
  $('original').onclick=()=>{dismiss();load(original,true)}
 }
 function countdown(){
+ if(inLesson())return
  if(day!==today())return start()
  const s=Math.max(0,Math.ceil((resetAt(day)-Date.now())/1000))
  $('next').textContent=[Math.floor(s/3600),Math.floor(s/60)%60,s%60].map(x=>String(x).padStart(2,'0')).join(':')
 }
 function frame(now){
- if(playing){
+ if(inLesson()){
+  if(now-lastRender>=40){drawLesson(now);lastRender=now}
+ }else if(playing){
   const old=time;time=Math.min(run.end,time+Math.min(now-last,100)*rate/1000)
   if(run.fire.some(t=>old<t&&time>=t))boom()
   run.impacts.forEach((e,i)=>{if(e.from>=0&&old<e.t&&time>=e.t)beep([392,494,587][i],.34)})
@@ -495,4 +497,4 @@ function frame(now){
 }
 window.addEventListener('storage',e=>{if(e.key===key(day)||!e.key)start()})
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)countdown()})
-start();setInterval(countdown,1000);requestAnimationFrame(frame)
+start();if(firstVisit())practice();setInterval(countdown,1000);requestAnimationFrame(frame)

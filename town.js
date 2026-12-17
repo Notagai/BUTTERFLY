@@ -46,17 +46,17 @@ function ambient(art,t){
 }
 // These little signs appear in the job book and travel across the map.
 const glyphs={
- Song:'<path fill="#f9ad74" d="M10 9L26 4V21H23V11L13 14V25H10Z"/><ellipse cx="8" cy="25" rx="5" ry="3.5"/><ellipse cx="21" cy="21" rx="5" ry="3.5"/>',
+ Music:'<path fill="#f9ad74" d="M10 9L26 4V21H23V11L13 14V25H10Z"/><ellipse cx="8" cy="25" rx="5" ry="3.5"/><ellipse cx="21" cy="21" rx="5" ry="3.5"/>',
  Kite:'<path fill="none" d="M15 22Q25 26 17 30M20 27l5 1"/><path fill="#ef8261" d="M5 9L18 2L28 12L15 24Z"/><path d="M18 2L15 24L28 12Z"/><path fill="none" d="M5 9L28 12"/>',
  Lantern:'<path fill="none" d="M12 6Q16-1 20 6M16 25v5"/><path fill="#e66b4e" d="M9 6H23L27 15L23 24H9L5 15Z"/><path d="M12 6H20L22 15L20 24H12L10 15ZM8 5H24V8H8ZM8 23H24V26H8Z"/>',
- Flock:'<path fill="#fff2cc" d="M2 26L9 19Q4 15 4 4L17 14Q21 6 26 12L31 14L26 16Q23 25 11 23L6 28Z"/><path fill="#85c7dc" d="M17 18Q9 9 1 12Q5 22 17 18Z"/><circle cx="23" cy="13" r="1" fill="#28213a"/>',
+ Birds:'<path fill="#fff2cc" d="M2 26L9 19Q4 15 4 4L17 14Q21 6 26 12L31 14L26 16Q23 25 11 23L6 28Z"/><path fill="#85c7dc" d="M17 18Q9 9 1 12Q5 22 17 18Z"/><circle cx="23" cy="13" r="1" fill="#28213a"/>',
  Mirror:'<path d="M17 18L8 30L4 27L14 15Z"/><ellipse cx="19" cy="13" rx="10" ry="11"/><ellipse fill="#90dbe0" cx="19" cy="13" rx="7" ry="8"/><path fill="#fff" stroke="none" d="M14 14L20 6H23L15 17Z"/>',
  Fan:'<path fill="#fc9276" d="M16 28L1 13Q16-5 31 13Z"/><path d="M16 28L7 8L12 6ZM16 28L20 6L25 8Z"/><circle cx="16" cy="26" r="3"/>',
  Paper:'<path fill="#fff1c4" d="M6 3H21L27 10V29H6Z"/><path d="M21 3V10H27M10 14H22M10 18H22M10 22H18"/>',
- Brass:'<path d="M13 2H19L20 6L24 8L28 7L31 13L27 16V19L30 23L26 27L21 25L19 30H13L11 25L6 27L2 23L5 18L4 15L1 13L4 7L9 8L12 6Z"/><circle cx="16" cy="16" r="6" fill="#9a5035"/>',
+ Metal:'<path d="M13 2H19L20 6L24 8L28 7L31 13L27 16V19L30 23L26 27L21 25L19 30H13L11 25L6 27L2 23L5 18L4 15L1 13L4 7L9 8L12 6Z"/><circle cx="16" cy="16" r="6" fill="#9a5035"/>',
  Glass:'<path fill="#86dded" d="M8 4H23L30 13L16 29L2 13Z"/><path fill="none" d="M8 4L11 13L16 29L21 13L23 4M2 13H30"/><path fill="#fff" stroke="none" d="M11 12L16 5L21 12Z"/>',
  Ribbon:'<path fill="#ff8d91" d="M14 14L5 29L11 27L14 30L16 18L20 30L23 26L28 28L18 14ZM16 13Q-1-4 3 17Q5 21 16 15Q31 23 29 9Q28 2 16 13Z"/><circle cx="16" cy="14" r="4"/>',
- Grain:'<path d="M16 30V11M16 14Q9 10 16 2Q23 10 16 14M16 20Q5 19 5 9Q16 11 16 20M16 20Q27 19 27 9Q16 11 16 20M16 28Q5 27 5 18Q16 19 16 28M16 28Q27 27 27 18Q16 19 16 28"/>'
+ Seeds:'<path d="M16 30V11M16 14Q9 10 16 2Q23 10 16 14M16 20Q5 19 5 9Q16 11 16 20M16 20Q27 19 27 9Q16 11 16 20M16 28Q5 27 5 18Q16 19 16 28M16 28Q27 27 27 18Q16 19 16 28"/>'
 }
 function icon(key){
  return '<svg class="icon" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 32 32" stroke="#593044" stroke-width="1.4" fill="#ffcd69" stroke-linejoin="round">'+glyphs[key]+'</svg>'
@@ -155,7 +155,12 @@ function render(trip,time,art,now,site=-1){
  if(time===0){
   butterfly(350+46*Math.sin(clock*.53),265+28*Math.cos(clock*.85)+7*Math.sin(clock*3),clock,.92)
   butterfly(661+33*Math.cos(clock*.6),145+24*Math.sin(clock*.9),clock+.86,.78)
-  trace(trip,site,clock)
+  if(preview&&!reduced){
+   const t=(now-preview.start)/1500
+   if(t<1)route(preview.helper,preview.maker,preview.job.needs,Math.max(0,t),clock)
+   else if(t<2)route(preview.maker,preview.to,preview.job.makes,t-1,clock)
+   else preview=null
+  }else trace(trip,site,clock)
   return
  }
  const e=trip.events.findLast(step=>time>=step.start)

@@ -2,19 +2,21 @@
 
 [Play the daily puzzle](https://notagai.github.io/BUTTERFLY/)
 
-Three sparks are heading for the village. Change the plans of six neighbours so the right gifts reach all three rooftops by dusk. The village and jobs change at midnight in Toronto.
+Three sparks will hit the village at dusk. Pair up six neighbours to protect all three roofs. A new puzzle arrives at midnight in Toronto.
 
 ## How to play
 
-1. Press **Watch day** or choose a missing gift in the sidebar. **Choose a maker** and **Find supplies** point to suitable jobs. Press **F** or use the full-screen button to expand the game.
-2. Tap a building to choose its resident’s one job. A single material supplies one parcel. An arrow uses one parcel from a different building to make a gift. For example, a villager who saves a sheet of paper can help someone else fold a kite. Two paper jobs need two sheets.
-3. Use **All jobs** to see every option together. Tap a material to highlight every job that supplies or uses it. The tally updates as you change jobs. Selected jobs stay in place while you edit the rest. Gold signs mark changed jobs. Undo a change or reset the whole plan for free.
-4. **Run day** to watch butterflies deliver supplies, carry gifts to the roofs and meet the falling sparks. A single miss starts a chain reaction. Review the report and adjust the plan. The sidebar follows one event at a time. Select an event to pause on it, step forward with **▶│** or return to planning with **↶**. Playback speeds range from 0.5× to 4×.
-5. Each distinct changed plan counts once. Retries are unlimited. A hint can diagnose a missing supply or reveal one correct job. Share your score without giving away the solution.
+1. Try the practice rescue. Tap the Bakery, pick a pair, and watch Pip send paper to Wren so a kite can catch the spark. Practice never affects your score. Replay it from **How to play**.
+2. In the daily puzzle, tap any roof marked **Protect**. Each pair shows who provides an item and who uses it. Selecting a pair changes both jobs together.
+3. A neighbour can only do one job. Read the warning before moving someone. A green roof already has help. If you run out of people, try changing a pair on a green roof. **Undo** restores your last plan.
+4. When all three roofs are covered, press **Run day**. You can also test unfinished plans, watch the original day for free or jump to any event during the replay. Press **F** for full screen.
+5. **All jobs** gives you individual control. An arrow means the job requires that item from another neighbour. Explicit pairs get first pick of their own supplies.
 
-Progress, drafts, past plans, wins and streaks stay in the current browser on the current domain. The new puzzle has its own save slot. Previous days won in the clock version still count toward streaks.
+Plans, runs, wins and streaks stay in this browser. Practice is optional and separate.
 
 ## Development
+- guide.js handles guided practice and two-person rescue previews.
+
 
 Open index.html in a modern browser or serve this directory as static files. No dependencies or build step.
 
@@ -29,4 +31,3 @@ Run `node test.js` to enumerate all 729 plans on each of 1,857 dates from Novemb
 ## Publishing
 
 GitHub Pages serves the root of the `gh-pages` branch. After testing a release on `main`, fast-forward `gh-pages` to the tested commit with `git push origin main:gh-pages`. All assets use relative paths so the game works under /BUTTERFLY/.
-

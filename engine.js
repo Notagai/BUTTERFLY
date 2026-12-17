@@ -38,58 +38,102 @@ const people=['Pip','Wren','Bea','Otis','Nova','Fern']
 const wards={
  Kite:'Catch the spark on a kite string',
  Lantern:'Draw the spark into a lantern',
- Song:'Sing the spark to sleep',
- Flock:'Guide the spark away with birds',
+ Music:'Sing the spark to sleep',
+ Birds:'Guide the spark away with birds',
  Fan:'Blow the spark back into the sky',
  Mirror:'Reflect the spark into the stars'
 }
+const actions={
+ Kite:'Fly a kite to catch the spark',Lantern:'Trap the spark in a lantern',
+ Music:'Play a tune to put the spark to sleep',Birds:'Call birds to carry the spark away',
+ Fan:'Blow the spark away with a fan',Mirror:'Bounce the spark away with a mirror'
+}
+const purpose={Kite:'fly a kite',Lantern:'light a lantern',Music:'play a tune',Birds:'call the birds',Fan:'make a fan',Mirror:'make a mirror'}
+const outcomes={Kite:'The kite catches the spark.',Lantern:'The lantern traps the spark.',Music:'The tune puts the spark to sleep.',Birds:'The birds carry the spark away.',Fan:'The fan blows the spark away.',Mirror:'The mirror reflects the spark.'}
+const material={Metal:'a metal part',Seeds:'a handful of seeds',Glass:'a piece of glass',Ribbon:'a ribbon',Paper:'a sheet of paper'}
 const supply=(makes,job)=>({makes,job})
 const craft=(needs,makes,job)=>({needs,makes,job})
 const jobs=[
  [
-  supply('Brass','Spare a clock gear'),supply('Ribbon','Untie the bell pull'),supply('Glass','Replace a clock pane'),supply('Paper','Tear off a calendar page'),
-  craft('Brass','Song','Ring the little bells'),craft('Ribbon','Kite','Fly the rooftop kite'),craft('Grain','Flock','Feed the tower pigeons'),
-  craft('Glass','Lantern','Light the clock face'),craft('Brass','Mirror','Polish the clock dial'),craft('Paper','Fan','Fold a paper fan')
+  supply('Metal','Spare a clock gear'),supply('Ribbon','Untie the bell pull'),supply('Glass','Replace a clock pane'),supply('Paper','Tear off a calendar page'),
+  craft('Metal','Music','Ring the little bells'),craft('Ribbon','Kite','Fly the rooftop kite'),craft('Seeds','Birds','Feed the tower pigeons'),
+  craft('Glass','Lantern','Light the clock face'),craft('Metal','Mirror','Polish the clock dial'),craft('Paper','Fan','Fold a paper fan')
  ],[
-  supply('Grain','Set aside some wheat'),supply('Paper','Press pulp into paper'),supply('Ribbon','Trim a sail streamer'),supply('Brass','Salvage a spare cog'),
-  craft('Ribbon','Fan','Rig the mill sails'),craft('Paper','Kite','Make a wind kite'),craft('Grain','Flock','Call the field larks'),
-  craft('Glass','Mirror','Angle the loft window'),craft('Brass','Song','Hang wind chimes'),craft('Paper','Lantern','Fold a sky lantern')
+  supply('Seeds','Share a bag of seeds'),supply('Paper','Press pulp into paper'),supply('Ribbon','Trim a sail streamer'),supply('Metal','Salvage a spare cog'),
+  craft('Ribbon','Fan','Rig the mill sails'),craft('Paper','Kite','Make a wind kite'),craft('Seeds','Birds','Call the field larks'),
+  craft('Glass','Mirror','Angle the loft window'),craft('Metal','Music','Hang wind chimes'),craft('Paper','Lantern','Fold a sky lantern')
  ],[
-  supply('Paper','Save the bread wrappers'),supply('Grain','Share the rye'),supply('Ribbon','Untie the cake boxes'),supply('Glass','Empty a honey jar'),
-  craft('Grain','Flock','Bake for the sparrows'),craft('Paper','Fan','Pleat the pastry liners'),craft('Glass','Lantern','Light a jar candle'),
-  craft('Ribbon','Kite','Tie a tail on a kite'),craft('Brass','Mirror','Buff a serving tray'),craft('Glass','Song','Play a tune on jars')
+  supply('Paper','Save the bread wrappers'),supply('Seeds','Save the poppy seeds'),supply('Ribbon','Untie the cake boxes'),supply('Glass','Empty a honey jar'),
+  craft('Seeds','Birds','Bake for the sparrows'),craft('Paper','Fan','Pleat the pastry liners'),craft('Glass','Lantern','Light a jar candle'),
+  craft('Ribbon','Kite','Tie a tail on a kite'),craft('Metal','Mirror','Buff a serving tray'),craft('Glass','Music','Play a tune on glass jars')
  ],[
-  supply('Paper','Collect old posters'),supply('Ribbon','Take down the bunting'),supply('Brass','Lend a medal'),supply('Grain','Open the granary'),
-  craft('Brass','Song','Lead the brass band'),craft('Paper','Lantern','Make a parade lantern'),craft('Ribbon','Flock','Call the festival doves'),
-  craft('Glass','Mirror','Set up the hall mirror'),craft('Paper','Kite','Fold a festival kite'),craft('Brass','Fan','Crank the stage fan')
+  supply('Paper','Collect old posters'),supply('Ribbon','Take down the bunting'),supply('Metal','Lend a medal'),supply('Seeds','Open the granary'),
+  craft('Metal','Music','Ring the parade bells'),craft('Paper','Lantern','Make a parade lantern'),craft('Ribbon','Birds','Call the festival doves'),
+  craft('Glass','Mirror','Set up the hall mirror'),craft('Paper','Kite','Fold a festival kite'),craft('Metal','Fan','Crank the stage fan')
  ],[
-  supply('Glass','Lend a spare lens'),supply('Brass','Dismantle an old compass'),supply('Paper','Share a star chart'),supply('Grain','Empty the bird feeder'),
-  craft('Glass','Mirror','Aim the telescope mirror'),craft('Paper','Kite','Build a comet kite'),craft('Brass','Flock','Lure the magpies'),
-  craft('Glass','Song','Tune the crystal chimes'),craft('Ribbon','Fan','Spin the weather vane'),craft('Paper','Lantern','Fold a glowing star')
+  supply('Glass','Lend a spare lens'),supply('Metal','Dismantle an old compass'),supply('Paper','Share a star chart'),supply('Seeds','Empty the bird feeder'),
+  craft('Glass','Mirror','Aim the telescope mirror'),craft('Paper','Kite','Build a comet kite'),craft('Metal','Birds','Lure the magpies'),
+  craft('Glass','Music','Tune the crystal chimes'),craft('Ribbon','Fan','Spin the weather vane'),craft('Paper','Lantern','Fold a glowing star')
  ],[
-  supply('Ribbon','Unpick a hair bow'),supply('Grain','Gather sunflower seeds'),supply('Glass','Lend a jam jar'),supply('Brass','Spare a brass button'),
-  craft('Ribbon','Kite','Sew a swallow kite'),craft('Grain','Flock','Feed the finches'),craft('Paper','Lantern','Make a garden lantern'),
-  craft('Brass','Mirror','Polish a hand mirror'),craft('Paper','Fan','Fold a garden fan'),craft('Glass','Song','Play the glass harp')
+  supply('Ribbon','Unpick a hair bow'),supply('Seeds','Gather sunflower seeds'),supply('Glass','Lend a jam jar'),supply('Metal','Spare a metal button'),
+  craft('Ribbon','Kite','Sew a swallow kite'),craft('Seeds','Birds','Feed the finches'),craft('Paper','Lantern','Make a garden lantern'),
+  craft('Metal','Mirror','Polish a hand mirror'),craft('Paper','Fan','Fold a garden fan'),craft('Glass','Music','Play the glass harp')
  ]
 ]
 const original='000000'
 const plans=Array.from({length:729},(_,i)=>i.toString(3).padStart(6,'0'))
 const selected=(p,plan)=>p.options.map((row,i)=>row[plan[i]])
-const changes=plan=>plan.replaceAll('0','').length
+const changes=plan=>plan.slice(0,6).replaceAll('0','').length
 
-// Each request takes the first available matching parcel. Display and
-// animate this same assignment even when two neighbours need one item.
+// Older saves contain only the six job digits. Optional pairs after ":" are
+// helper and maker indices in roof order. Reserve them before auto-delivery.
+function pairedPlan(digits,links){
+ return digits.slice(0,6)+(links.some(s=>s!=='--')?':'+links.join(''):'')
+}
+function pairSlots(plan){
+ return plan.slice(7).match(/../g)||['--','--','--']
+}
+function editJob(plan,i,j){
+ if(+plan[i]===j)return plan
+ return pairedPlan(plan.slice(0,i)+j+plan.slice(i+1,6),pairSlots(plan).map(s=>s.includes(i)?'--':s))
+}
 function resolve(p,plan){
  const tasks=selected(p,plan)
- const used=new Set()
- const deliveries=tasks.map(task=>{
-  if(!task.needs)return -1
-  const source=tasks.findIndex((other,i)=>other.makes===task.needs&&!used.has(i))
-  if(source!==-1)used.add(source)
-  return source
+ const used=new Set(),deliveries=tasks.map(()=>-1),keepers=p.goals.map(()=>-1)
+ if(plan.length>6)pairSlots(plan).forEach((pair,k)=>{
+  if(pair==='--')return
+  const [h,m]=[...pair].map(Number)
+  if(tasks[m]?.makes!==p.goals[k].ward||tasks[h]?.makes!==tasks[m].needs||used.has(h))return
+  used.add(h);deliveries[m]=h;keepers[k]=m
  })
- const keepers=p.goals.map(({ward})=>tasks.findIndex((task,i)=>task.makes===ward&&deliveries[i]>=0))
+ tasks.forEach((task,i)=>{
+  if(!task.needs||deliveries[i]>=0)return
+  const source=tasks.findIndex((other,j)=>other.makes===task.needs&&!used.has(j))
+  if(source!==-1){used.add(source);deliveries[i]=source}
+ })
+ p.goals.forEach(({ward},k)=>{
+  if(keepers[k]<0)keepers[k]=tasks.findIndex((task,i)=>task.makes===ward&&deliveries[i]>=0)
+ })
  return {tasks,deliveries,keepers,win:keepers.every(k=>k>=0)}
+}
+// A pair is a shortcut for two ordinary job edits. Preview the actual
+// assignment including any jobs that already claim the same material.
+function pairsFor(p,plan,k){
+ const ward=p.goals[k].ward,choices=[]
+ p.options.forEach((row,maker)=>row.forEach((job,j)=>{
+  if(job.makes!==ward)return
+  p.options.forEach((stock,helper)=>{
+   if(maker===helper)return
+   const h=stock.findIndex(t=>t.makes===job.needs)
+   if(h<0)return
+   const digits=[...plan.slice(0,6)];digits[maker]=j;digits[helper]=h
+   const links=pairSlots(plan).map(pair=>pair.includes(maker)||pair.includes(helper)?'--':pair)
+   links[k]=''+helper+maker
+   const next=pairedPlan(digits.join(''),links)
+   choices.push({maker,helper,job,plan:next,result:resolve(p,next)})
+  })
+ }))
+ return choices
 }
 function simulate(p,plan=original){
  const r=resolve(p,plan),events=[]
@@ -105,25 +149,25 @@ function simulate(p,plan=original){
   const source=deliveries[i]
   if(source>=0){
    add('supply',source,i,needs,names[source]+' → '+names[i],
-    people[source]+' sends '+needs+' so '+people[i]+' can make '+makes+'.')
+    people[source]+' sends '+material[needs]+' so '+people[i]+' can '+purpose[makes]+'.')
   }else{
    const taken=tasks.findIndex(t=>t.makes===needs)
    add('short',-1,i,needs,names[i]+' needs '+needs,
-    (taken<0?'Nobody supplies '+needs:needs+' went to the '+names[deliveries.indexOf(taken)])+'. '+people[i]+' can’t make '+makes+'.')
+    (taken<0?'Nobody supplies '+needs:needs+' went to the '+names[deliveries.indexOf(taken)])+'. '+people[i]+' can’t '+purpose[makes]+'.')
   }
  })
  const gifts=p.goals.map(({ward,to},i)=>{
   const from=keepers[i],maker=tasks.findIndex(t=>t.makes===ward)
   if(from<0)return add('missing',-1,to,ward,'No '+ward+' for the '+names[to],
-    maker<0?'Nobody chose a job that makes '+ward+'.':names[maker]+' didn’t get '+tasks[maker].needs+' to make '+ward+'.')
+    maker<0?'Nobody is going to '+purpose[ward]+'.':names[maker]+' didn’t get '+tasks[maker].needs+' to make '+ward+'.')
   return add('gift',from,to,ward,ward+' for the '+names[to],
-   people[from]+' turns '+tasks[from].needs+' into '+ward+(from===to?' on their own roof.':' and delivers it from the '+names[from]+'.'))
+   people[from]+' uses '+material[tasks[from].needs]+' to '+tasks[from].job.toLowerCase()+' at the '+names[to]+'.')
  })
  const fire=sites.map(()=>Infinity),parent=sites.map(()=>-1)
  const impacts=p.goals.map(({ward,to},i)=>{
   const from=keepers[i]
-  const e=add('spark',from,to,ward,names[to]+(from<0?' catches fire':' is safe'),
-   from<0?'Without '+ward+', the spark ignites the roof.':ward+' catches the falling spark.',3.6)
+  const e=add('spark',from,to,ward,names[to]+(from<0?' catches fire':' avoids the spark'),
+   from<0?'Without '+ward+', the spark ignites the roof.':outcomes[ward],3.6)
   e.ward=ward
   if(from<0)fire[to]=e.t
   return e
@@ -211,5 +255,4 @@ function puzzle(day){
   return p
  }
 }
-if(typeof module!=='undefined')module.exports={puzzle,simulate,resolve,plans,original,changes,random,today,resetAt,rotation,launch,names,wards}
-
+if(typeof module!=='undefined')module.exports={pairsFor,puzzle,simulate,resolve,plans,original,changes,random,today,resetAt,rotation,launch,names,wards}
