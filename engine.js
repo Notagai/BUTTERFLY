@@ -92,25 +92,64 @@ function resolve(p,plan){
  return {tasks,deliveries,keepers,win:keepers.every(k=>k>=0)}
 }
 function simulate(p,plan=original){
- const resolved=resolve(p,plan)
- const fire=sites.map(()=>Infinity),parent=sites.map(()=>-1)
- const impacts=p.goals.map(({to,ward},i)=>{
-  const t=6.5+i*.95,from=resolved.keepers[i]
-  if(from<0)fire[to]=t
-  return {t,from,to,ward}
+ const r=resolve(p,plan),events=[]
+ let clock=0
+ function add(kind,from,to,item,title,text,duration=3.8){
+  const e={kind,from,to,item,title,text,start:clock,t:clock+duration*.67,end:clock+duration}
+  events.push(e);clock=e.end
+  return e
+ }
+ const {tasks,deliveries,keepers}=r
+ tasks.forEach(({needs,makes},i)=>{
+  if(!needs)return
+  const source=deliveries[i]
+  if(source>=0){
+   add('supply',source,i,needs,names[source]+' → '+names[i],
+    people[source]+' sends '+needs+' so '+people[i]+' can make '+makes+'.')
+  }else{
+   const taken=tasks.findIndex(t=>t.makes===needs)
+   add('short',-1,i,needs,names[i]+' needs '+needs,
+    (taken<0?'Nobody supplies '+needs:needs+' went to the '+names[deliveries.indexOf(taken)])+'. '+people[i]+' can’t make '+makes+'.')
+  }
  })
- // A missed spark starts a wave even if the other two were caught.
- for(let step=0;step<sites.length;step++)sites.forEach(([x,y],i)=>sites.forEach(([u,v],j)=>{
-  const d=Math.hypot(x-u,(y-v)*1.35)
-  if(d>365||i===j)return
-  // Let all three sparks land before a blast reaches a second roof.
-  const arrival=fire[i]+d/150
-  if(arrival<fire[j]){fire[j]=arrival;parent[j]=i}
- }))
- const first=impacts.find(x=>x.from<0)
- return {...resolved,plan,impacts,fire,parent,first,end:first?Math.ceil(Math.max(...fire)*100+170)/100:10.5}
+ const gifts=p.goals.map(({ward,to},i)=>{
+  const from=keepers[i],maker=tasks.findIndex(t=>t.makes===ward)
+  if(from<0)return add('missing',-1,to,ward,'No '+ward+' for the '+names[to],
+    maker<0?'Nobody chose a job that makes '+ward+'.':names[maker]+' didn’t get '+tasks[maker].needs+' to make '+ward+'.')
+  return add('gift',from,to,ward,ward+' for the '+names[to],
+   people[from]+' turns '+tasks[from].needs+' into '+ward+(from===to?' on their own roof.':' and delivers it from the '+names[from]+'.'))
+ })
+ const fire=sites.map(()=>Infinity),parent=sites.map(()=>-1)
+ const impacts=p.goals.map(({ward,to},i)=>{
+  const from=keepers[i]
+  const e=add('spark',from,to,ward,names[to]+(from<0?' catches fire':' is safe'),
+   from<0?'Without '+ward+', the spark ignites the roof.':ward+' catches the falling spark.',3.6)
+  e.ward=ward
+  if(from<0)fire[to]=e.t
+  return e
+ })
+ const first=impacts.find(e=>e.from<0)
+ // Propagate from the earliest reachable neighbour. Give each hop its own beat.
+ const arrival=fire.slice(),order=[]
+ if(first){
+  for(let step=0;step<sites.length;step++){
+   let best=Infinity,source,target
+   sites.forEach(([x,y],i)=>sites.forEach(([u,v],j)=>{
+    if(Number.isFinite(arrival[j]))return
+    const d=Math.hypot(x-u,(y-v)*1.35)
+    if(d<=365&&arrival[i]+d<best){source=i;target=j;best=arrival[i]+d}
+   }))
+   if(source===undefined)break
+   arrival[target]=best;parent[target]=source;order.push(target)
+  }
+  for(const to of order){
+   const from=parent[to]
+   fire[to]=add('spread',from,to,null,names[from]+' → '+names[to],
+    'Embers from the '+names[from]+' set the '+names[to]+' alight.',2.7).t
+  }
+ }
+ return {...r,plan,impacts,fire,parent,first,events,gifts,end:Math.round((clock+1.6)*100)/100}
 }
-
 // Winning plans need exactly three different crafts and three supplies.
 // Prune partial plans as soon as a craft repeats or a fourth parcel appears.
 function solutions(options){
@@ -173,3 +212,4 @@ function puzzle(day){
  }
 }
 if(typeof module!=='undefined')module.exports={puzzle,simulate,resolve,plans,original,changes,random,today,resetAt,rotation,launch,names,wards}
+

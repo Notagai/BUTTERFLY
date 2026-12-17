@@ -7,7 +7,7 @@
 <link rel="canonical" href="https://notagai.github.io/BUTTERFLY/">
 <meta name="description" content="Give six villagers one job each to catch three falling sparks. A new logic puzzle every midnight in Toronto.">
 <title>Butterfly · The daily village puzzle</title>
-<link rel="stylesheet" href="village.css">
+<link rel="stylesheet" href="village.css?v=chain2">
 </head>
 <body><main>
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 76 65"><g id="wing" stroke="#ffc774" stroke-width="1.5" fill="#ee844b"><path d="M37 34Q25 8 3 8Q3 32 19 35Q4 53 23 57Q34 57 37 34Z"/><path fill="#3c2537" d="M33 33Q16 17 9 15Q11 31 33 33M32 37Q17 37 17 48Q29 54 32 37"/><path fill="none" d="M37 27Q36 13 27 6"/><circle cx="26" cy="5" r="2"/></g><use href="#wing" transform="translate(76)scale(-1 1)"/><ellipse cx="38" cy="34" rx="2" ry="13" fill="#ffdb7b"/></svg>
@@ -17,32 +17,38 @@
  <button id="sound" aria-label="Toggle sound" aria-pressed="false" title="Sound off">♫</button>
  <button id="stats">Stats</button>
  <button id="help">How to play</button>
+ <button id="full" title="Full screen (F)" aria-label="Full screen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 </nav></header>
-<p id="lead">Three sparks will fall at dusk. Change the villagers’ jobs to catch them all.</p>
 <section class="board" aria-label="Today's village">
-<div id="goals" aria-label="What each roof needs"></div>
 <div id="map">
  <img id="scenery" alt="Six landmarks in a mountain village">
  <canvas id="town" width="1500" height="844" aria-hidden="true"></canvas>
 </div>
+<div id="status" role="status"></div>
 <div class="bar">
  <button id="play" class="primary">▶ Watch day</button>
  <button id="back" aria-label="Rewind" title="Rewind">↶</button>
- <div class="track"><input id="time" type="range" min="0" step=".01" value="0" aria-label="Timeline"><i id="marker" hidden></i></div>
- <span id="clock">0.0s</span><button id="speed">1×</button>
+ <button id="step" title="Next event" aria-label="Next event">▶│</button><div class="track"><input id="time" type="range" min="0" step=".01" value="0" aria-label="Timeline"><i id="marker" hidden></i></div>
+ <span id="clock">0:00</span><button id="speed">1×</button>
 </div></section>
-<footer>
- <div id="status" role="status"></div>
- <div class="row">
-  <button id="undo">Undo</button>
-  <button id="plan">All jobs</button>
-  <button id="action">Hint</button>
- </div>
-</footer>
+
+<aside aria-label="Chain of events">
+<div class="heading">
+<div class="kicker" id="phase"></div>
+<h2>Chain of events</h2>
+<p id="lead"></p>
+</div>
+<div id="scroll">
+<div id="goals" aria-label="What each roof needs"></div>
+<div id="timeline" hidden></div>
+</div>
+<div class="actions"><button id="undo">Undo</button><button id="plan">All jobs</button><button id="action">Hint</button></div>
 <div id="under"><span id="tries"></span><span id="streak"></span><span>Next puzzle in <b id="next"></b></span></div>
+</aside>
 </main>
 <dialog aria-labelledby="title"><button id="close" aria-label="Close">×</button><div id="panel"></div></dialog>
-<script src="engine.js"></script>
-<script src="town.js"></script>
-<script src="game.js"></script>
+<script src="engine.js?v=chain2"></script>
+<script src="sprites.js?v=chain2"></script>
+<script src="town.js?v=chain2"></script>
+<script src="game.js?v=chain2"></script>
 </body></html>

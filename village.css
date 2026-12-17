@@ -3,7 +3,6 @@
 *{box-sizing:border-box}
 body{margin:0;min-height:100svh;background:radial-gradient(ellipse at 50% 0,#3b2a3c,transparent 69%),#121320;color:var(--cream);font:16px/1.4 Georgia,serif}
 body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.34;background-image:radial-gradient(circle,#e5b687 0.7px,transparent 1px),radial-gradient(circle,#dbbd83 0.6px,transparent 1px);background-size:97px 133px,151px 93px;background-position:27px 40px,53px 15px;z-index:-1}
-main{width:min(95%,max(650px,calc((100svh - 323px)*1.777)),1150px);margin:auto;padding:12px 0 10px}
 header,nav,.bar,footer,.row,#under{display:flex;gap:10px;align-items:center}
 header,footer,#under{justify-content:space-between}
 h1,h2,p{margin:0}
@@ -19,9 +18,6 @@ button:hover:not(:disabled){border-color:var(--gold);color:white;background:#423
 button:disabled{opacity:.5;cursor:default}
 nav button{height:36px;padding:0 11px}
 nav{gap:6px}
-#lead{text-align:center;font:17px/1.3 Georgia;margin:10px 0 12px;color:#f4dfc2}
-#lead:before,#lead:after{content:'✦';font-size:12px;color:var(--gold);margin:0 10px}
-.board{border:1px solid #f7c982;border-radius:9px;overflow:hidden;background:#1c1b2a;box-shadow:0 0 0 3px #171324,0 0 0 4px #836147,0 12px 40px #0b09184d}
 #map{position:relative;aspect-ratio:1672/941;background:#242036;isolation:isolate}
 #scenery,canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #map:after{content:"";position:absolute;inset:0;box-shadow:inset 0 0 36px #160d2582;pointer-events:none}
@@ -36,15 +32,7 @@ nav{gap:6px}
 .chosen :is(.recipe,b,i){color:#3a2130}
 .hit>.sign{background:#802e27}
 .hit :is(.recipe,b,i){color:white}
-#goals{display:grid;grid-template-columns:repeat(3,1fr);border-bottom:1px solid var(--line);background:#211d2c}
-#goals button{display:flex;align-items:center;justify-content:center;padding:7px 3px;gap:8px;border:0;border-radius:0;background:none}
-#goals button+button{border-left:1px solid #6b5345}
-#goals button:hover{background:#3a2b3c}
-#goals b{font:600 17px Georgia;color:var(--gold)}
-#goals span{font-weight:500;color:var(--dim)}
 .icon{width:28px;height:28px;flex:none;vertical-align:middle;filter:drop-shadow(0 1px 2px #100919)}
-#goals .caught b,.ok{color:#99dfb9}
-#goals .miss b,.bad{color:#ffab8a}
 .bar{border-top:1px solid var(--line);padding:9px 12px;gap:13px}
 .bar button{min-width:40px;padding:7px 10px}
 .primary,#play{color:#291f22;background:#f2c377;border-color:#ffdd95}
@@ -55,11 +43,6 @@ nav{gap:6px}
 input{width:100%;margin:0;accent-color:#ffce75;height:24px;cursor:ew-resize}
 .track{position:relative;display:flex;flex:1;min-width:0}
 #marker{position:absolute;top:-2px;border:5px solid transparent;border-top:7px solid #ff7755;pointer-events:none}
-footer{margin:12px 0 9px;min-height:36px}
-#status{font-size:14px;font-weight:500}
-#action{white-space:nowrap}
-#under{color:var(--dim);border-top:1px solid #5c4651;padding-top:9px;font-size:12px}
-#tries{color:var(--gold);letter-spacing:.35px}#next{color:var(--cream)}
 dialog{color:var(--cream);width:min(456px,94vw);max-height:90svh;background:linear-gradient(155deg,#322638,#171824);border:1px solid var(--gold);box-shadow:0 0 0 4px #221c2b,0 0 0 5px #846345,0 15px 90px #090812;padding:24px;border-radius:10px}
 dialog::backdrop{background:#090915a6;backdrop-filter:blur(3px)}
 dialog p{margin:14px 0;color:#efe1cd}h2{font-size:29px;line-height:1.2;margin:5px 0}
@@ -88,65 +71,8 @@ dialog.wide{width:min(690px,96vw)}
 .grid .site{background:none;border-color:transparent;text-align:left;color:var(--cream);font:600 15px Georgia}
 .grid .picked{border-color:#ffe0a3}
 .grid button:hover{border-color:#ffda92}
-@media(max-width:760px){
-
- main{width:95%;padding-top:18px}
- header{flex-wrap:wrap;gap:8px}
- h1{font-size:34px}.brand svg{width:42px}.brand{gap:5px}
- #date{font-size:9px;letter-spacing:1.1px}
- nav button{font-size:12px;padding:0 8px;height:34px}
- #lead{font-size:16px;margin:14px auto;max-width:34ch}
- #lead:before,#lead:after{display:none}
- .place>.sign{padding:4px 5px;box-shadow:0 1px 3px #120c20;gap:2px}
- .place b{font-size:clamp(11px,2.7vw,14px)}
- .place .recipe{font-size:clamp(9px,2.1vw,12px);gap:2px}
- .place{width:30%;height:40%}
- #goals button{display:grid;grid-template-columns:auto auto;gap:0 5px}
- #goals .icon{grid-row:span 2}
- #goals b{font-size:15px}
- #goals span{font-size:11px}
- #goals i{display:none}
- .grid .recipe{display:grid;font-size:11px;line-height:1.1;gap:1px}
- .grid i{transform:rotate(90deg)}
- .grid button{padding:5px 1px}
- .grid .site{font-size:12px}
- .grid{gap:3px}
- dialog.wide{padding:13px}
- footer{flex-direction:column;text-align:center}
- #status{min-height:2.7em;display:grid;align-content:center}
- footer .row{width:100%}
- footer button{flex:1;padding:10px 0}
- .bar{gap:6px;padding:7px 6px;font-size:12px}
- .bar button{font-size:12px;min-width:28px;padding:6px}#play{min-width:93px}
- #clock{min-width:34px}
- #status{font-size:13px}
- #under{font-size:11px;flex-wrap:wrap}
- footer{margin:15px 0}
- dialog{padding:18px}
-}
-@media(max-width:480px){#sound{width:34px;overflow:hidden;padding:0}nav{gap:4px}nav button{padding:0 7px}#under{justify-content:space-between}#streak{display:none}#lead{font-size:15px}.meta{max-width:185px}}
-@media(max-width:359px){h1{font-size:27px}.brand svg{width:32px}#date{font-size:8px}nav button{font-size:11px}}
-
-@media(max-width:420px){
- .place .recipe{font-size:9px;letter-spacing:-.25px}
- #goals .icon{width:22px;height:22px}
- #goals span{font-size:10px}
- .choice{padding:10px 8px;gap:8px}
- .choice strong{font-size:16px}
- .choice small{font-size:12px}
- .choice .icon{width:23px}
- .choice em{font-size:11px}
-}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 #title:focus{outline:none}
-@media(max-width:480px){
- header{justify-content:center}
- nav{width:100%;justify-content:center}
- nav button{flex:1;max-width:113px}
- nav #sound{max-width:44px}
- #date{text-align:center;max-width:none}
- .brand{justify-content:center}
-}
 .materials{display:flex;gap:5px}
 .materials button{flex:1;display:flex;align-items:center;justify-content:center;gap:4px;padding:7px 2px;font-size:12px}
 .materials small{display:block;font-size:11px;font-weight:500}
@@ -160,3 +86,185 @@ dialog.wide{width:min(690px,96vw)}
  .materials small{font-size:10px}
  .materials{gap:3px}
 }
+
+[hidden]{display:none!important}
+body{font:17px/1.45 system-ui,sans-serif;background:#181523}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(350px,27vw,485px);grid-template-rows:auto minmax(0,1fr);height:100vh;height:100dvh;overflow:hidden}
+header{grid-column:1/-1;padding:12px 22px;border-bottom:2px solid #9c724d;background:linear-gradient(#352539,#241e30)}
+.brand svg{width:48px}
+h1{font-size:36px;letter-spacing:-1px}
+.brand>div{display:flex;align-items:center;gap:24px}
+#date{margin:0;border-left:1px solid #88654e;padding-left:20px;letter-spacing:1.2px}
+.meta,.kicker{font-size:13px}
+button{font-size:16px;line-height:1.3}
+nav button{height:42px;padding:0 15px}
+#full svg{display:block}
+.board{display:grid;grid-template-rows:minmax(0,1fr) auto auto;min-width:0;min-height:0;background:#15121e}
+#map{aspect-ratio:auto;overflow:hidden;min-height:0}
+#map:after{box-shadow:inset 0 0 50px #160d2582}
+.place{width:30%;height:41%}
+.place>.sign{padding:7px 14px 9px;gap:5px;background:#21192afe;border:2px solid #ffda92;box-shadow:0 0 0 3px #291931,0 5px 12px #1e0b18cc}
+.place b{font:700 clamp(18px,1.55vw,30px)/1.08 Georgia,serif}
+.recipe{font-size:clamp(15px,1.18vw,21px);gap:6px}
+.place .recipe i{color:inherit}
+.chosen>.sign{background:#ffe4aa}
+.hit>.sign{background:#872626;border-color:#ff9663}
+.place.active>.sign,.place.sending>.sign{outline:4px solid #99ffe4;outline-offset:3px}
+.place.sending>.sign{outline-color:#ffbd52}
+#status{text-align:center;padding:12px 18px 5px;min-height:3.55em;display:grid;align-content:center;font-size:clamp(17px,1.35vw,24px);font-weight:550;line-height:1.35;background:#241e30}
+.bar{padding:12px 20px 17px;border:0;background:#241e30;font-size:16px}
+.bar button{min-height:44px;padding:8px 14px}
+#play{min-width:150px;font-size:18px}
+#back{font-size:23px;padding:4px 12px}
+#step{font-size:14px}
+#clock{min-width:40px}
+aside{border-left:2px solid #a77e52;display:flex;flex-direction:column;min-height:0;min-width:0;background:linear-gradient(155deg,#302537,#171522 85%);box-shadow:-8px 0 30px #160e1a66;z-index:3}
+.heading{padding:clamp(14px,2.2vh,32px) 21px 14px}
+.heading h2{font:normal clamp(29px,2.15vw,42px)/1.1 Georgia;margin:7px 0 12px}
+#lead{font-size:clamp(16px,1.13vw,21px);line-height:1.42;color:#f1e2cf}
+#scroll{position:relative;flex:1;min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-color:#b38960 transparent;overscroll-behavior:contain}
+#goals{display:grid;gap:13px;padding:4px 18px 12px}
+article{background:#191625ad;border:1px solid #886449;border-radius:8px;padding:12px 15px}
+.goalTitle,.fix,.event{width:100%;text-align:left}
+.goalTitle,.fix{display:flex;align-items:center;gap:10px;background:none;border:none;padding:0}
+.goalTitle strong{font:600 clamp(19px,1.42vw,26px)/1.2 Georgia}
+.goalTitle i{color:var(--gold);font-style:normal}
+.goalTitle span{margin-left:auto;color:var(--gold);font-size:24px}
+.goalTitle .icon{height:34px;width:34px}
+article p,.event small{color:#f0e2d2;font-size:clamp(16px,1.12vw,20px);line-height:1.35;font-weight:400}
+article p{margin:7px 0 10px}
+.fix{font-size:16px;padding:7px 10px;justify-content:center;border:1px solid currentColor}
+.ok{color:#96eac3}.bad{color:#ffb592}
+.actions{display:flex;gap:8px;padding:12px 16px;border-top:1px solid #825f49}
+.actions button{flex:1;padding:11px 5px;white-space:nowrap}
+#plan{background:#473449;color:#ffdc99;border-color:#f1bd74;flex:1.35}
+#under{justify-content:space-between;flex-wrap:wrap;padding:1px 18px 14px;color:var(--dim);font-size:14px;gap:4px 10px}
+#under span:last-child{width:100%}
+#tries{color:var(--gold)}
+#timeline{padding:0 14px 15px}
+.event{display:flex;align-items:flex-start;gap:12px;border:1px solid transparent;background:none;padding:15px 10px;position:relative}
+.event+.event{border-top-color:#534051}
+.num{display:grid;place-items:center;flex:none;width:31px;height:31px;background:#272437;border:1px solid #ab8d69;color:#ffda95;border-radius:50%;font-size:15px}
+.event strong{font-size:clamp(17px,1.27vw,24px)}
+.event small{display:block;margin-top:6px}
+.event.past .num{background:#285446;color:#b5fbe0;border-color:#8bceba}
+.event.broken .num{background:#642c35;color:#ffccb0;border-color:#f48e6f}
+.event.current{background:#503447;border-color:var(--gold);box-shadow:inset 4px 0 var(--gold)}
+.event.current strong{color:#ffdc95}
+.event.current .num{color:#27172e;background:var(--gold)}
+.dialog,dialog{width:min(536px,94vw)}
+dialog.wide{width:min(840px,96vw)}
+.choice strong{font-size:20px}.choice small,.detail,.materials button,.grid .site,.line,h3{font-size:16px}
+.choice.suggested{border:2px dashed #93f3cb;background:#21423e}
+.materials small{font-size:14px}
+.grid .recipe{font-size:16px}
+@media(max-height:820px){
+ header{padding:7px 18px}.brand svg{width:41px}
+ .heading{padding:12px 16px 8px}.heading h2{font-size:28px;margin:4px 0 6px}
+ #lead{line-height:1.3;font-size:16px}
+ #goals{gap:9px;padding:3px 14px 9px}article{padding:8px 12px}
+ article p{margin:5px 0 7px}.fix{padding:5px}
+ .goalTitle .icon{width:27px;height:27px}
+ #under{font-size:13px;padding-bottom:8px}#under span:last-child{display:none}
+ .actions{padding:9px 14px}
+ .bar{padding:8px 13px 11px}
+}
+@media(max-width:1100px){
+ main{grid-template-columns:minmax(0,1fr) 326px}
+ .place>.sign{padding:6px 8px}.place .recipe{gap:3px;font-size:14px}
+ .bar{gap:7px}#play{min-width:122px;font-size:16px}
+ .bar button{padding:7px 10px}
+ .heading{padding:14px}.goalTitle strong{font-size:18px}
+ .brand>div{gap:12px}#date{padding-left:12px;font-size:12px}
+}
+@media(max-width:850px),(max-aspect-ratio:11/10){
+ main{display:flex;flex-direction:column;overflow:auto}
+ header{padding:9px 13px;gap:6px}
+ h1{font-size:30px}.brand svg{width:38px}.brand>div{display:block}
+ #date{border:none;padding:0;font-size:11px;letter-spacing:1px;margin-top:4px}
+ nav button{font-size:14px;padding:0 10px;height:38px}
+ .board{flex:none;grid-template-rows:clamp(295px,44dvh,65vw) auto auto}
+ aside{border:none;border-top:1px solid #a77e52;flex:1;min-height:310px}
+ .heading{padding:10px 14px 7px}.heading h2{display:inline;font-size:23px;margin:0}
+ #phase{float:right;font-size:12px;letter-spacing:1px;padding-top:6px}
+ #lead{font-size:15px;margin-top:4px;line-height:1.32}
+ .bar{padding:6px 11px 9px}
+ #status{font-size:16px;padding:6px 12px;min-height:3.35em}
+ #under{display:none}
+ #goals{padding:4px 12px;gap:9px}
+ .actions{padding:8px 12px}
+ article{padding:8px 11px}
+ .event{padding:10px}
+}
+@media(max-width:620px){
+ .brand{gap:6px}.brand svg{width:31px}h1{font-size:26px}
+ #date{font-size:10px;letter-spacing:0}
+ nav{gap:4px}nav button{font-size:13px;padding:0 6px;height:35px}#full svg{width:16px}
+ .board{grid-template-rows:clamp(235px,35dvh,76vw) auto auto}
+ .place>.sign{padding:4px 5px;gap:2px;box-shadow:0 0 0 2px #291931;border-width:1px}
+ .place b{font-size:clamp(13px,3.4vw,17px)}.place .recipe{font-size:clamp(11px,2.75vw,14px);gap:2px}
+ .bar{gap:5px;padding:4px 7px 8px}
+ .bar button,#back,#step{min-height:38px;padding:5px 7px;min-width:31px;font-size:13px}
+ #play{min-width:100px;font-size:14px}
+ #status{min-height:4.3em;font-size:15px}
+ #clock{display:none}
+ .heading h2{font-size:21px}#phase{font-size:11px}
+ .heading{padding:7px 12px}
+ .goalTitle .icon{height:25px;width:25px}
+ .goalTitle{gap:6px}article p{margin:3px 0 6px;font-size:15px}.fix{padding:5px;font-size:15px}
+ dialog,dialog.wide{padding:13px}
+ .grid .recipe{display:grid;font-size:12px;line-height:1.12;gap:1px}
+ .grid i{transform:rotate(90deg)}.grid button{padding:5px 1px}
+ .grid .site{font-size:12px}.grid{gap:3px}
+ .materials button,.materials small{font-size:11px}
+ .choice,.line{gap:7px;padding:10px 7px;font-size:14px}
+ .line .recipe{font-size:13px}.detail,.choice small,dialog p{font-size:15px}
+ .choice strong{font-size:18px}.choice em{font-size:12px}
+}
+@media(max-width:455px){
+ header{flex-wrap:wrap;justify-content:center;padding:7px 8px}
+ .brand>div{display:flex;gap:9px;align-items:center}
+ #date{margin:0;font-size:11px}
+ nav{width:100%;justify-content:center}nav button{flex:1}nav #full,nav #sound{flex:none;min-width:41px}
+}
+@media(max-width:370px){
+ .place .recipe{font-size:10px;letter-spacing:-.3px}.place b{font-size:12px}
+ #phase{font-size:10px}.heading h2{font-size:18px}
+}
+
+.place.active.danger>.sign{outline-color:#ff885f}
+.place .sign{transition:opacity .18s,transform .14s}
+.place.inFlight:not(:hover):not(:focus-visible) .sign{opacity:.76}
+#step{white-space:nowrap}
+@media(max-width:620px){
+ .place .recipe{font-size:clamp(11px,3.25vw,15px);letter-spacing:-.25px}
+ .place b{font-size:clamp(13px,3.9vw,18px)}
+ .place>.sign{padding:5px 4px}
+ .wide .row{gap:5px}
+ .wide .row button{font-size:14px;padding:10px 8px}
+}
+@media(max-width:370px){
+ .place .recipe{font-size:clamp(10px,3.15vw,12px)}
+ .place>.sign{padding:4px 3px}
+}
+@media(max-height:560px) and (min-width:690px) and (orientation:landscape){
+ main{display:grid;grid-template-columns:minmax(0,1fr) 285px;grid-template-rows:auto minmax(0,1fr)}
+ header{padding:4px 10px}h1{font-size:23px}nav button{height:30px;font-size:13px}
+ .brand>div{display:flex;align-items:center}.brand svg{width:28px}
+ #date{font-size:10px;margin:0}
+ .board{grid-template-rows:minmax(0,1fr) auto auto}
+ aside{border-left:1px solid #a77e52;min-height:0}
+ #under,#clock,.heading h2{display:none}
+ #phase{float:none;font-size:12px;padding:0}
+ .heading{padding:6px 12px}#lead{font-size:14px;line-height:1.25}
+ #status{font-size:14px;min-height:3.1em;padding:3px 10px}
+ .bar{padding:3px 8px;gap:5px}
+ .bar button,#back,#step,#play{font-size:14px;min-height:32px;padding:4px 8px}
+ #play{min-width:108px}
+ .place>.sign{padding:3px 4px;gap:1px}
+ .place b{font-size:14px}.place .recipe{font-size:12px}
+ .actions{padding:5px 10px}.actions button{padding:6px 2px;font-size:14px}
+ .event{padding:8px 4px;gap:6px}.event small,article p{font-size:14px}
+ .goalTitle strong{font-size:16px}
+}
+
