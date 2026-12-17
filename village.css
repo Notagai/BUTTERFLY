@@ -151,3 +151,4 @@ li span{font-size:20px}
  li{line-height:1.2}
 }
 @media(max-width:390px){#full{display:none}#day{font-size:15px}nav button{width:29px}}
+#login{margin:18px 0 10px}#login input{min-width:0;width:100%;background:#fff6dd;color:#17162c;font:17px system-ui;padding:10px;border:2px solid #908ca2}#login button{margin-top:8px}#switch{width:100%}
