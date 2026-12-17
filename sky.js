@@ -20,17 +20,19 @@ for(const [color,dy,stroke] of [['#241937',7,5],['#773757',5,3],['#301e45',0,4],
  })))
 }
 const pixel=(x,y,w,h,c)=>{pen.fillStyle=c;pen.fillRect(Math.floor(x),Math.floor(y),w,h)}
-function wing(x,y,f,s=1,blue=false){
+function wing(x,y,f,s=1,blue=false,surface=pen,colors=null){
+ const brush=surface
+ const pixel=(x,y,w,h,c)=>{brush.fillStyle=c;brush.fillRect(Math.floor(x),Math.floor(y),w,h)}
  const rows=['11110000','12331100','13222210','12342321','01234321','00122221','00013221','00123221','01233210','01222100','00111000']
- const pal=[null,'#331d47',blue?'#4b92eb':'#ff6b44',blue?'#76fafa':'#ffbd53','#fff9c5']
+ const pal=colors||[null,'#331d47',blue?'#4b92eb':'#ff6b44',blue?'#76fafa':'#ffbd53','#fff9c5']
  const width=[1,.76,.34,.22,.43,.82][Math.floor(f*8)%6]
- pen.save();pen.translate(Math.floor(x),Math.floor(y));pen.scale(s,s)
+ brush.save();brush.translate(Math.floor(x),Math.floor(y));brush.scale(s,s)
  for(let side of [-1,1]){
   rows.forEach((row,j)=>[...row].forEach((c,i)=>{if(+c)pixel(Math.round((8-i)*side*width),j-5,1,1,pal[+c])}))
   pixel(side,-5,1,2,pal[1]);pixel(2*side,-6,1,1,pal[1])
  }
  pixel(0,-3,1,7,pal[1])
- pen.restore()
+ brush.restore()
 }
 function aerial(t){
  const w=screenCanvas.width,h=screenCanvas.height,u=height

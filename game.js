@@ -42,7 +42,7 @@ function show(title,html){
 $('close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 dialog.onclose=()=>{if(session?.state==='playing')$('word').focus()}
-$('help').onclick=()=>show('How to play','<p>Find a single word that matches every clue. For “It has pages”, “It tells a story” and “You can borrow it”, try <b>book</b> or <b>novel</b>.</p><p>Every accepted word scores points, adds one clue and refreshes the 30-second clock. Use a new word every time. Answer the seventh clue set or run out of time to finish.</p><p>Each letter earns 2–11 points. Rare letters are worth more. The button previews the score as you type. Common plurals count as the same word and score in the listed form.</p><p>Answers come from curated lists. A reasonable answer can be missing. Try another with no guess penalty.</p><p>One daily run per account, or per browser for guests. The timer keeps going if you leave. Your username and total appear publicly. Guests use generated names.</p>')
+$('help').onclick=()=>show('How to play','<p>Find a single word that matches every clue. For “It has pages”, “It tells a story” and “You can borrow it”, try <b>book</b> or <b>novel</b>.</p><p>Every accepted word scores points, adds one clue and refreshes the 30-second clock. Use a new word every time. Answer the seventh clue set or run out of time to finish.</p><p>Each letter earns 2 points plus up to 9 bonus points for rare letters. Word tiers start at 0, 12, 18, 24 and 30 points. Rare letters are worth more. The button previews the score as you type. Common plurals count as the same word and score in the listed form.</p><p>Answers come from curated lists. A reasonable answer can be missing. Try another with no guess penalty.</p><p>One daily run per account, or per browser for guests. The timer keeps going if you leave. Your username and total appear publicly. Guests use generated names.</p>')
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('sound').onclick=()=>{
@@ -68,6 +68,7 @@ function draw(d,previous){
  const active=d.state==='playing'
  if(dialog.open&&d.state!==previous?.state)dialog.close()
  session=d
+ reviewWord(d,previous)
  document.body.className=d.state
  goal=Math.max(0,Math.min(1,(d.score||0)/100))
  $('day').textContent='FLIGHT #'+String(d.number).padStart(3,'0')+' · '+new Date(d.day*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).toUpperCase()
@@ -183,4 +184,56 @@ function celebrate(){
   const angle=i*Math.PI/7
   bit.animate([{opacity:1},{transform:'translate('+Math.cos(angle)*65+'px,'+Math.sin(angle)*50+'px)',opacity:0}],{duration:410+i*14,easing:'ease-out'}).onfinish=()=>bit.remove()
  }
+}
+
+function reviewWord(d,previous){
+ const card=$('review')
+ card.hidden=d.state==='ready'
+ if(card.hidden)return
+ const [word,points]=d.words.at(-1)||['',0]
+ if(previous?.state===d.state&&previous.words?.length===d.words.length)return
+ const tiers=[
+  ['Monarch','Common','#ff8147','#ffc576'],
+  ['Swallowtail','Uncommon','#20b894','#89ffcb'],
+  ['Blue Morpho','Rare','#457bea','#84eaff'],
+  ['Emperor','Epic','#ab69ed','#ffb9ef'],
+  ['Birdwing','Legendary','#efa126','#fff996']
+ ]
+ const rank=[12,18,24,30].filter(n=>points>=n).length
+ const [species,rarity,base,light]=tiers[rank]
+ card.style.setProperty('--accent',word?light:'#82edda')
+ $('species').textContent=word?species:'Field notes'
+ $('rarity').textContent=word?rarity:'Word score'
+ const receipt=$('receipt')
+ receipt.replaceChildren()
+ function row(label,value){
+  const line=document.createElement('div'),amount=document.createElement('b')
+  amount.textContent=value
+  line.append(label,amount);receipt.append(line)
+ }
+ if(word){
+  row(word,'+'+points+' pts')
+  row('Length','+'+word.length*2)
+  row('Rare letters','+'+(points-word.length*2))
+ }else{
+  row('Each letter','+2')
+  row('Rare letters','+0–9')
+  row('Legendary','30+ pts')
+ }
+ const canvas=$('specimen'),brush=canvas.getContext('2d')
+ const start=performance.now()
+ cancelAnimationFrame(card.frame)
+ function flap(time){
+  const t=reduced?1:Math.min(1,(time-start)/1250)
+  brush.clearRect(0,0,55,32)
+  wing(27,16+Math.round(9*(1-t)**3),t*1.5,2,false,brush,[null,'#0e102a',base,light,'#ffffdc'])
+  for(let i=0;i<8+rank*2;i++){
+   const a=i*2.4,r=6+Math.sqrt(t)*(16+i%4)
+   brush.fillStyle=i%2?light:'#fffadb'
+   brush.fillRect(Math.round(27+Math.cos(a)*r),Math.round(16+Math.sin(a)*r*.65),1,1)
+  }
+  if(t<1)card.frame=requestAnimationFrame(flap)
+ }
+ flap(start)
+ if(!reduced&&word)receipt.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340})
 }

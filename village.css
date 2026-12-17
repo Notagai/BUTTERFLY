@@ -167,3 +167,45 @@ li span{font-size:20px}
 
 .playing #day,.over #day{color:#ffdf92;border-bottom:2px solid #ffb45a}
 footer{background:#151835bf;padding:3px 12px}
+
+#intro{max-width:640px}
+.ready main{width:min(100%,660px)}
+#intro p{max-width:48ch;line-height:1.6}
+#intro .points{margin:18px auto}
+#review{--accent:#82edda;padding:24px;color:var(--accent);border-top:4px solid var(--accent)}
+#specimen{display:block;margin:0 auto 16px;width:85%;image-rendering:pixelated}
+#species{font:32px/1 var(--type)}
+#rarity{font:21px/1.5 var(--type);text-transform:uppercase;letter-spacing:.12em}
+#receipt{margin-top:20px;color:#e4e2ee;font-size:16px}
+#receipt div{display:flex;justify-content:space-between;gap:10px;padding:6px 0;overflow-wrap:anywhere;text-align:left}
+#receipt b{color:var(--accent);white-space:nowrap;font:21px/1 var(--type)}
+#receipt div:first-child{border-top:1px solid #565877;padding-top:18px;color:white;font-weight:bold}
+#used,#scored{gap:10px}
+#used span,#scored span{padding:6px 10px;font-size:16px}
+@media(min-width:900px){
+ .playing main,.over main{width:min(100%,1040px);display:grid;grid-template-columns:minmax(0,1fr) 285px;gap:22px;align-items:center}
+ main h1{grid-column:1/-1}
+ .playing #wordmark,.over #wordmark{margin-bottom:0}
+ .panel{padding:clamp(24px,4vh,48px) clamp(24px,3.3vw,48px)}
+ #intro h2,#question,#score{font-size:44px}
+ li{font-size:20px;padding:clamp(8px,1.45vh,18px) 0}
+ #answer{gap:16px;margin-top:22px}
+ #word,#send{height:58px;font-size:26px}
+ #send{min-width:128px}
+ .entry{padding-block:10px}
+}
+@media(max-width:899px){
+ .playing main,.over main{width:min(100%,700px)}
+ #review:not([hidden]){display:flex;align-items:center;justify-content:space-around;gap:5px;margin-top:14px;padding:10px 8px}
+ #specimen{width:20%;max-width:105px;margin:0}
+ #receipt{margin:0;font-size:13px;min-width:42%}
+ #receipt div,#receipt div:first-child{padding:2px 0;border:0;gap:4px}
+ #receipt b,#rarity{font-size:16px}
+ #species{font-size:22px}
+}
+@media(min-width:900px) and (max-height:800px){
+ .playing main,.over main{row-gap:10px}
+ .playing .panel{padding-block:16px}
+ li{padding:7px 0}
+ #question{font-size:34px}
+}
