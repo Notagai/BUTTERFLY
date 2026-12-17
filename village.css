@@ -209,3 +209,11 @@ footer{background:#151835bf;padding:3px 12px}
  li{padding:7px 0}
  #question{font-size:34px}
 }
+
+#veil{position:fixed;inset:0;background:radial-gradient(circle,#22223eaa,#08091bf5 70%);z-index:50;overflow:hidden;pointer-events:auto}
+#veil:before{content:"";position:absolute;inset:-100%;background:repeating-conic-gradient(transparent 0deg 12deg,var(--shine) 12deg 15deg);opacity:.13}
+#review[style*="z-index"]{animation:none;box-shadow:inset 0 0 0 2px var(--accent),0 0 48px #08091b}
+@media(prefers-reduced-motion:no-preference){#veil:before{animation:rays 8s linear infinite}@keyframes rays{to{transform:rotate(90deg)}}}
+@media(max-width:899px){#review[style*="z-index"]{flex-direction:column;padding:14px}#review[style*="z-index"] #specimen{width:150px;max-width:50%}#review[style*="z-index"] #receipt{width:85%;font-size:16px}}
+
+#review[style*="z-index"]{position:fixed;inset:50% auto auto 50%;width:min(320px,88vw);margin:0;translate:-50% -50%;padding:20px}

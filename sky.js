@@ -35,12 +35,12 @@ function wing(x,y,f,s=1,blue=false,surface=pen,colors=null){
  brush.restore()
 }
 function aerial(t){
- const w=screenCanvas.width,h=screenCanvas.height,u=height
+ const w=screenCanvas.width,h=screenCanvas.height,u=Math.min(1,height)
  const grad=pen.createLinearGradient(0,0,0,h)
  const stops=[
   [[68,165,208],[166,226,235],[255,196,116]],
   [[48,96,186],[154,202,248],[255,224,182]],
-  [[66,44,130],[238,123,153],[255,204,103]],
+  [[120,58,116],[255,155,66],[255,230,118]],
   [[14,11,58],[66,47,125],[241,119,149]],
   [[4,5,24],[13,14,53],[46,49,114]]
  ]
@@ -62,8 +62,35 @@ function aerial(t){
   if(j%9===0){pixel(x-1,y,3,1,'#fff7d8');pixel(x,y-1,1,3,'#fff7d8')}
  }
  pen.globalAlpha=1
+ if(height>1){
+  pen.save()
+  const glow=Math.min(1,(height-1)*4),secret=height>=1.5
+  pen.globalCompositeOperation='lighter'
+  for(let j=0;j<9;j++){
+   const x=w*(.5+.48*Math.cos(j*4)),y=h*(.5+.44*Math.sin(j*4+t*.05))
+   const halo=pen.createRadialGradient(x,y,0,x,y,w*.22)
+   halo.addColorStop(0,secret?'#ee8739':j%2?'#702493':'#1b6079')
+   halo.addColorStop(1,'transparent')
+   pen.globalAlpha=.52*glow;pen.fillStyle=halo;pen.fillRect(0,0,w,h)
+  }
+  for(let x=0;x<w;x+=2){
+   const y=h*(.18+.085*Math.sin(x*.032+t*.5)+.032*Math.sin(x*.086-t))
+   for(let i=0;i<10;i++){
+    pen.globalAlpha=glow*(10-i)*.038
+    pixel(x,y-i*4,2,4,secret?'#ffbb63':i<4?'#40ffd1':'#ac63ff')
+   }
+  }
+  if(secret){
+   for(let side of [-1,1])for(let j=0;j<160;j++){
+    const a=j*Math.PI/80,r=2*Math.exp(Math.cos(a))-4*Math.cos(4*a)-2*Math.sin(a/12)**5
+    pen.globalAlpha=.64+.34*Math.sin(t*2+j*.4)
+    pixel(w*(.5+side*.415)+r*Math.sin(a)*w*.011,h*.45-r*Math.cos(a)*h*.045,j%8?1:2,j%8?1:2,'#ffe598')
+   }
+  }
+  pen.restore()
+ }
  if(u>.58){
-  const rise=(u-.58)/.42
+  const rise=(u-.58)/.42-Math.max(0,height-1)*.68
   const cx=w*.125,cy=h*(.17-.35*(1-rise)),r=Math.min(19,Math.floor(w*.063))
   const ring=(a,b)=>{for(let i=a;i<b;i++){
    const x=i/(r*1.65),y=Math.sqrt(Math.max(0,1-x*x))*r*.27
@@ -84,7 +111,7 @@ function aerial(t){
   }
  }
  for(let j=0;j<13;j++){
-  const a=(rand()*(w+135)+t*(1+j%3)*.85)%(w+135)-70,b=rand()*h*.75+h*1.45*u*u
+  const a=(rand()*(w+135)+t*(1+j%3)*.85)%(w+135)-70,b=rand()*h*.75+h*1.65*u
   for(let z=0;z<6;z++){
    let x=a+rand()*55,hh=Math.floor(rand()*6)*2+2
    pixel(x,b-hh,22,hh,blend([252,244,219],[156,123,182]))

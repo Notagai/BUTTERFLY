@@ -42,7 +42,7 @@ function show(title,html){
 $('close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 dialog.onclose=()=>{if(session?.state==='playing')$('word').focus()}
-$('help').onclick=()=>show('How to play','<p>Find a single word that matches every clue. For “It has pages”, “It tells a story” and “You can borrow it”, try <b>book</b> or <b>novel</b>.</p><p>Every accepted word scores points, adds one clue and refreshes the 30-second clock. Use a new word every time. Answer the seventh clue set or run out of time to finish.</p><p>Each letter earns 2 points plus up to 9 bonus points for rare letters. Word tiers start at 0, 12, 18, 24 and 30 points. Rare letters are worth more. The button previews the score as you type. Common plurals count as the same word and score in the listed form.</p><p>Answers come from curated lists. A reasonable answer can be missing. Try another with no guess penalty.</p><p>One daily run per account, or per browser for guests. The timer keeps going if you leave. Your username and total appear publicly. Guests use generated names.</p>')
+$('help').onclick=()=>show('How to play','<p>Find a single word that matches every clue. For “It has pages”, “It tells a story” and “You can borrow it”, try <b>book</b> or <b>novel</b>.</p><p>Every accepted word scores points, adds one clue and refreshes the 30-second clock. Use a new word every time. Answer the seventh clue set or run out of time to finish.</p><p>Each letter earns 2 points. D and G add 1 each, B C M P add 2, F H V W Y add 3, K adds 4, J X add 7 and Q Z add 9. Each distinct letter new to your run adds 2 more.</p><p>Every clue your word fits beyond the first three adds 4, even before that clue appears. The preview excludes clue and Birdwing bonuses.</p><p>Swallowtail starts at 22, Blue Morpho at 30 and Emperor at 38. One word that fits all seven with the highest base letter score becomes Birdwing (+12). Ties are settled once per day for everyone. Common plurals count as the same word and score in the listed form.</p><p>Answers come from curated lists. A reasonable answer can be missing. Try another with no guess penalty.</p><p>One daily run per account, or per browser for guests. The timer keeps going if you leave. Your username and total appear publicly. Guests use generated names.</p>')
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('sound').onclick=()=>{
@@ -68,12 +68,11 @@ function draw(d,previous){
  const active=d.state==='playing'
  if(dialog.open&&d.state!==previous?.state)dialog.close()
  session=d
- reviewWord(d,previous)
  document.body.className=d.state
- goal=Math.max(0,Math.min(1,(d.score||0)/100))
+ goal=Math.max(0,Math.min(1.5,(d.score||0)/100))
  $('day').textContent='FLIGHT #'+String(d.number).padStart(3,'0')+' · '+new Date(d.day*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).toUpperCase()
  if(d.state!=='ready'){
-  const zone=['MEADOW','CLOUDS','SUNSET','TWILIGHT','ORBIT'][Math.floor(goal*4)]
+  const zone=['MEADOW','CLOUDS','SUNSET','TWILIGHT','ORBIT','AURORA','STAR GARDEN'][Math.floor(goal*4)]
   $('day').textContent=zone+' · '+Math.round(goal*100)+' KM'
  }
  $('intro').hidden=d.state!=='ready';$('results').hidden=d.state!=='over';$('game').hidden=!active
@@ -106,6 +105,7 @@ function draw(d,previous){
   $('refresh').textContent='Refresh'
   clock()
  }
+ reviewWord(d,previous)
 }
 async function sync(action,extra={}){
  if(waiting)return
@@ -131,12 +131,14 @@ async function sync(action,extra={}){
 function preview(){
  const w=$('word').value.toLowerCase().trim()
  const score=/^[a-z]+$/.test(w)?[...w].reduce((n,c)=>n+values[c.charCodeAt(0)-97]+1,0):0
- $('send').textContent=score?'+'+score+' pts':'Enter'
+ const old=(session?.words||[]).map(r=>r[0]).join('')
+ const fresh=[...new Set(w)].filter(c=>!old.includes(c)).length
+ $('send').textContent=score?'+'+(score+2*fresh)+' est.':'Enter'
 }
 $('word').oninput=()=>{$('message').textContent='';preview()}
 $('answer').onsubmit=e=>{
  e.preventDefault()
- if(!session||session.state!=='playing'||waiting||locking||now()>=session.until)return
+ if(!session||session.state!=='playing'||waiting||locking||now()<session.until-30000||now()>=session.until)return
  const word=$('word').value.trim()
  if(!/^[a-z]{2,30}$/i.test(word)){$('message').textContent='Enter a single word.';return}
  sync('guess',{word,step:session.words.length})
@@ -154,7 +156,7 @@ function clock(){
  if(left<=0&&!waiting&&Date.now()>retryAt){sync('state');return}
  if(session.state==='playing'){
   const ms=Math.max(0,session.until-now())
-  $('timer').textContent=Math.ceil(ms/1000)+'s'
+  $('timer').textContent=Math.min(30,Math.ceil(ms/1000))+'s'
   $('bar').style.width=Math.min(100,ms/300)+'%'
   $('game').classList.toggle('urgent',ms<=7000)
   if(ms===0){
@@ -190,7 +192,7 @@ function reviewWord(d,previous){
  const card=$('review')
  card.hidden=d.state==='ready'
  if(card.hidden)return
- const [word,points]=d.words.at(-1)||['',0]
+ const [word,points,info]=d.words.at(-1)||['',0]
  if(previous?.state===d.state&&previous.words?.length===d.words.length)return
  const tiers=[
   ['Monarch','Common','#ff8147','#ffc576'],
@@ -199,7 +201,7 @@ function reviewWord(d,previous){
   ['Emperor','Epic','#ab69ed','#ffb9ef'],
   ['Birdwing','Legendary','#efa126','#fff996']
  ]
- const rank=[12,18,24,30].filter(n=>points>=n).length
+ const rank=info?.bird?4:[22,30,38].filter(n=>points>=n).length
  const [species,rarity,base,light]=tiers[rank]
  card.style.setProperty('--accent',word?light:'#82edda')
  $('species').textContent=word?species:'Field notes'
@@ -213,12 +215,21 @@ function reviewWord(d,previous){
  }
  if(word){
   row(word,'+'+points+' pts')
-  row('Length','+'+word.length*2)
-  row('Rare letters','+'+(points-word.length*2))
+  const rare=[...word].filter(c=>values[c.charCodeAt(0)-97]>1)
+  const bonus=rare.reduce((n,c)=>n+values[c.charCodeAt(0)-97]-1,0)
+  row(word.length+' letters × 2','+'+word.length*2)
+  if(rare.length)row('Rare · '+rare.join('').toUpperCase(),'+'+bonus)
+  if(info){
+   row('New · '+(info.fresh.toUpperCase()||'none'),'+'+info.fresh.length*2)
+   row('Fits '+(3+info.depth)+' of 7 clues','+'+info.depth*4)
+   if(info.bird)row('Daily Birdwing','+12')
+  }
  }else{
   row('Each letter','+2')
   row('Rare letters','+0–9')
-  row('Legendary','30+ pts')
+  row('New letters','+2 each')
+  row('Clues past 3','+4 each')
+  row('Daily Birdwing','+12')
  }
  const canvas=$('specimen'),brush=canvas.getContext('2d')
  const start=performance.now()
@@ -235,5 +246,18 @@ function reviewWord(d,previous){
   if(t<1)card.frame=requestAnimationFrame(flap)
  }
  flap(start)
+ if(previous?.state==='playing'&&d.words.length>previous.words.length){
+  card.style.zIndex=51
+  const veil=$('veil'),box=card.getBoundingClientRect()
+    const scale=Math.min(1.32,innerHeight*.88/Math.max(box.height,510),innerWidth*.94/box.width)
+  const pose=s=>'scale('+s+')'
+  card.style.zIndex=51;veil.hidden=false
+  veil.style.setProperty('--shine',light)
+  const reveal=card.animate(reduced?[{transform:pose(scale)},{transform:pose(scale)}]:[
+   {transform:pose(scale*.65),opacity:0},{transform:pose(scale),opacity:1,offset:.14},
+   {transform:pose(scale),opacity:1,offset:.86},{transform:pose(.84),opacity:0}
+  ],{duration:2200,easing:'ease-in-out'})
+  reveal.onfinish=()=>{veil.hidden=true;card.style.zIndex=''}
+ }
  if(!reduced&&word)receipt.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340})
 }
