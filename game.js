@@ -1,37 +1,37 @@
 const $=id=>document.getElementById(id),dialog=document.querySelector('dialog')
-const key=d=>'bf-echo:'+d
-const label=(i)=>sounds[board.sequence[i]][0]
-const num=['first','second','third','fourth','last']
-let board,day,record,selected=-1,historyStack=[],drag=null,step=-1,stepTime=0,playing=false
-let audio,sound=false,lastFrame=-100
-function valid(arr){return Array.isArray(arr)&&arr.length===5&&ids.every(i=>arr.includes(i))}
+let board,day,record,s,base,p,t=0,playing=false,speed=2,ghost=false,seen=0,travel=null,last=0,lastUI='',lastFrame=0,historyStack=[],sound=false,audio
+const key=d=>'bf:lantern:'+d
+const format=n=>'0:'+String(Math.floor(n)).padStart(2,'0')
 function read(d){
  try{
   const r=JSON.parse(localStorage.getItem(key(d)))
-  if(r&&valid(r.order)&&Array.isArray(r.sent)&&r.sent.length<=3&&r.sent.every(valid))return r
+  if(r&&Array.isArray(r.plan)&&plans.some(a=>String(a)===String(r.plan))&&r.plan.every(Number.isInteger)&&r.plan.length===5&&Number.isInteger(r.runs))return r
  }catch{}
+ return {plan:zero.slice(),runs:0,hints:0,won:false}
 }
-function save(){if(day!==today())return start();try{localStorage.setItem(key(day),JSON.stringify(record))}catch{}}
-function solved(r){return !!r?.sent.some(o=>o.join('')==='01234')}
-function finished(){return solved(record)||record.sent.length>=3}
+function save(){try{localStorage.setItem(key(day),JSON.stringify(record))}catch{}}
+function won(d){
+ if(read(d).won)return true
+ try{
+  const old=JSON.parse(localStorage.getItem('bf-echo:'+d))
+  return old?.sent?.some(o=>o.join()==='0,1,2,3,4')||['bf-wings-v1:','bf-favours-v1:','bf-day:'].some(k=>JSON.parse(localStorage.getItem(k+d))?.win)
+ }catch{return false}
+}
 function streak(){
- function win(d){
-  const r=d===day?record:read(d)
-  if(solved(r))return true
-  try{return ['bf-wings-v1:','bf-favours-v1:','bf-day:'].some(k=>JSON.parse(localStorage.getItem(k+d))?.win)}catch{return false}
- }
- let d=day-(win(day)?0:1),n=0
- while(d>=launch&&win(d--))n++
+ let n=0,d=day-(record.won||won(day)?0:1)
+ while(d>=launch&&won(d--))n++
  return n
 }
 function show(title,body){
+ playing=false;travel=null
  $('panel').innerHTML='<h2 id="dialogTitle">'+title+'</h2>'+body
- dialog.showModal()
+ if(!dialog.open)dialog.showModal()
+ sync()
 }
 $('close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
-$('stats').onclick=()=>show('Your record','<p>'+streak()+' day streak</p><p>Today · '+(solved(record)?'Solved':finished()?'Revealed':'In progress')+' · '+record.sent.length+'/3 tries used</p><p>New case at midnight in Toronto. Results stay in this browser.</p>')
-$('help').onclick=()=>show('How to play','<p>All five sounds happened once. Four witnesses told the truth. One gave a false statement.</p><p>Arrange the sounds so exactly four statements are true. You don’t have to name the liar.</p><p>Drag to move a card, or select two to swap. You get three different guesses. A hint clears one witness.</p><p>“Between” can have gaps. “Right before” means nothing came in between. Sound is optional.</p>')
+$('stats').onclick=()=>show('Village records','<p>'+streak()+' day streak</p><p>'+record.runs+' alternate endings watched · '+record.hints+' hints used</p><p>A new village timeline arrives at midnight in Toronto. Progress stays in this browser.</p>')
+$('help').onclick=()=>show('Turn back time','<p>Catch the water in the cart, then catch the lantern before it hits the market. Each catch must happen in the same second.</p><p>Tap a name in the village to change an event. The rooster, cat and dog affect the cart. The wheel controls the water. The bell knocks the lantern loose.</p><p>Change up to three events at once. You can replace or undo them freely. Drag the clock to rewind. Ghost shows where the original cart was.</p>')
 const full=$('full')
 if(!document.fullscreenEnabled)full.hidden=true
 full.onclick=async()=>{
@@ -48,7 +48,7 @@ $('sound').onclick=()=>{
   $('mute').setAttribute('d',sound?'M17 8q4 4 0 8m3-11q7 7 0 14':'m17 10 5 5m0-5-5 5')
   $('sound').title=sound?'Turn sound off':'Turn sound on'
   $('sound').setAttribute('aria-pressed',sound)
-  if(sound)play(step>=0&&step<5?board.sequence[step]:'bell')
+  if(sound)play('bell')
  }catch{$('sound').hidden=true}
 }
 function play(id){
@@ -73,188 +73,199 @@ function play(id){
   default:tone(156,31,.9,0,'triangle',.29)
  }
 }
-function phrase([type,a,b,c]){
- const n=i=>'<b>'+label(i).toLowerCase()+'</b>'
- switch(type){
-  case 'before':return 'The '+n(a)+' came before the '+n(b)+'.'
-  case 'next':return 'The '+n(a)+' came right before the '+n(b)+'.'
-  case 'gap':return (c===2?'Exactly one sound came':'Exactly two sounds came')+' between the '+n(a)+' and the '+n(b)+'.'
-  case 'adj':return 'The '+n(a)+' and the '+n(b)+' were back to back, in some order.'
-  case 'at':return 'The '+n(a)+' was the '+num[b]+' sound.'
-  case 'half':return 'The '+n(a)+' was one of the '+(b?'last':'first')+' two sounds.'
-  case 'between':return 'The '+n(a)+' came between the '+n(b)+' and the '+n(c)+'.'
-  case 'both':case 'later':return 'The '+n(a)+' came '+(type==='both'?'before':'after')+' both the '+n(b)+' and the '+n(c)+'.'
+
+const names=places.map(x=>x.name)
+const spots=places.map(({x,y,name},i)=>{
+ const b=document.createElement('button')
+ b.style.left=x+'%';b.style.top=y+'%';b.className='spot';b.onclick=()=>edit(i)
+ $('spots').append(b)
+ return b
+})
+function edit(i){
+ if(today()!==day)return start()
+ travel=null;playing=false
+ const a=places[i],current=p[i],blocked=changes(p)>=3&&!current
+ const currentTime=times(s)[i],origin=current?board.shifts[i][current-1]:0
+ const desc=[a.default,...a.effects]
+ const choices=[0,1,2].map(j=>{
+  const n=j?board.shifts[i][j-1]:0,time=currentTime+n-origin
+  const duration=n===0?'Original':Math.abs(n)+'s '+(n>0?'later':'earlier')
+  return '<button class="choice" data-id="'+j+'" aria-pressed="'+(j===current)+'" '+(blocked&&j?'disabled':'')+'><b>'+(j?a.choices[j-1]:'Leave it alone')+'</b><strong>'+duration+'</strong><span>'+desc[j]+' '+a.target+' at '+format(time)+'.</span></button>'
+ }).join('')
+ show(a.name,'<p>'+(blocked?'All three changes are in use. Undo one or restore a gold name first.':i<2?'This changes when the cart reaches both the water and the lantern.':i===2?'Only the water changes.':i===3?'This shifts the cart at the market.':'Only the lantern changes.')+'</p>'+choices)
+ for(let b of $('panel').querySelectorAll('.choice'))b.onclick=()=>{
+  dialog.close()
+  const n=+b.dataset.id
+  if(p[i]===n)return
+  let next=p.slice();next[i]=n
+  change(next,i)
  }
 }
-function notes(){
- const done=finished()
- $('rule').textContent=done?board.witnesses[board.liar]+' lied':'One is lying'
- $('statements').innerHTML=board.clues.map((s,i)=>{
-  const tag=done&&board.liar===i?'lie':record.hint&&i===board.confirm?'true':''
-  const name=board.witnesses[i]
-  return '<div class="witness '+tag+'">'+art(name)+'<strong>'+name+(tag?'<small>'+tag+'</small>':'')+'</strong><p>'+phrase(s)+'</p></div>'
- }).join('')
-}
-function message(s=''){
- $('status').textContent=s
-}
-function render(s=''){
- notes()
- const done=finished(),win=solved(record)
- $('hint').hidden=done||record.hint
- $('undo').hidden=done
+function updatePlan(){
+ s=simulate(board,p)
+ $('duration').textContent=format(s.end)
+ $('seek').max=s.end
+ $('limit').textContent=changes(p)+' / 3 changes'
  $('undo').disabled=!historyStack.length
- $('share').hidden=!done
- $('title').textContent=done?(win?'Case solved':'Case closed'):'Your timeline'
- $('lead').textContent=done?(win?'You found the only possible order.':'Out of tries. Here’s what happened.'):'Put the five sounds in order so four witnesses are right.'
- $('arrange').textContent=done?explain():'Drag a sound or tap two to swap.'
- $('list').className=done?'ended':''
- $('list').innerHTML=(done?ids:record.order).map((id,i)=>{
-  const name=board.sequence[id]
-  return '<li><span class="number">'+(i+1)+'</span><button class="card" data-index="'+i+'" aria-label="'+num[i]+' sound, '+label(id)+'">'+art(name)+'<span><b>'+label(id)+'</b>'+(done?'<small>'+board.story[i]+'</small>':'')+'</span>'+(done?'':'<i></i>')+'</button></li>'
- }).join('')
- $('check').disabled=false
- $('check').textContent=done?(playing?'Pause':'Replay'):'Check order  ·  '+(3-record.sent.length)+(record.sent.length===2?' try left':' tries left')
- if(!done){
-  $('check').disabled=record.sent.some(o=>o.join()===record.order.join())
-  message(s||($('check').disabled?'Already tried. Change the order.':record.hint?board.witnesses[board.confirm]+' is telling the truth.':''))
- }else message(board.story[5])
- select(-1)
- if(done)markStep()
-}
-function explain(){
- const pos=i=>label(i)+' was '+num[i]
- const parts=subjects(board.clues[board.liar]).map(pos)
- return board.witnesses[board.liar]+' lied. '+parts.join('. ')+'.'
-}
-function select(i){
- selected=i
- Array.from($('list').querySelectorAll('.card')).forEach((b,j)=>{
-  b.classList.toggle('picked',i===j)
-  if(!finished())b.setAttribute('aria-pressed',i===j)
+ $('reset').disabled=!changes(p)
+ spots.forEach((b,i)=>{
+  const n=p[i]?board.shifts[i][p[i]-1]:0
+  b.classList.toggle('changed',!!n)
+  b.textContent=names[i]+(n?' '+(n>0?'+':'')+n+'s':'')
+  b.title='Change the '+names[i].toLowerCase()
  })
- if(!finished())$('arrange').textContent=i<0?'Drag a sound or tap two to swap.':'Tap another sound to swap with '+label(record.order[i])+'.'
+ $('ticks').innerHTML=times(s).map((v,i)=>'<i style="left:'+v/s.end*100+'%" class="'+(p[i]?'marked':'')+'"></i>').join('')
+ lastUI=''
 }
-function move(a,b,insert){
- if(finished()||a===b)return
- historyStack.push(record.order.slice())
- const o=record.order
- if(insert)o.splice(b,0,...o.splice(a,1))
- else [o[a],o[b]]=[o[b],o[a]]
- save();render()
+function change(next,i,undo=false){
+ if(today()!==day)return start()
+ if(changes(next)>3)return
+ if(!undo)historyStack.push(p.slice())
+ let before=s,old=t
+ p=next;record.plan=p;record.viewed=false;save()
+ updatePlan()
+ const jump=i<0?0:Math.max(0,Math.min(times(before)[i],times(s)[i])-(i===2?2.5:1.6))
+ seen=jump
+ seekTo(jump,true,before,old)
 }
-function cardAt(node){return node?.closest?.('.card')}
-const list=$('list')
-list.addEventListener('click',e=>{
- const btn=cardAt(e.target)
- if(!btn||drag||today()!==day)return
- const i=+btn.dataset.index
- if(finished()){seek(i,false);return}
- play(board.sequence[record.order[i]])
- if(selected<0||selected===i)select(selected===i?-1:i)
- else{
-  move(selected,i,false)
-  if(e.detail===0)list.querySelectorAll('button')[i].focus()
+function seekTo(target,resume=false,from=s,old=t){
+ playing=false
+ const duration=reduced?0:Math.min(1250,Math.abs(old-target)*110)
+ if(duration>60){
+  travel={from,start:performance.now(),duration,old,target,resume}
+ }else{
+  t=target;travel=null;playing=resume;observe()
  }
-})
-list.onpointerdown=e=>{
- const b=cardAt(e.target)
- if(e.pointerType==='touch'&&e.target.tagName!=='I')return
- if(!b||finished()||e.button!==0||!e.isPrimary)return
- drag={b,x:e.clientX,y:e.clientY,a:+b.dataset.index,id:e.pointerId}
+ sync();paint()
 }
-window.addEventListener('pointermove',e=>{
- if(!drag||drag.id!==e.pointerId)return
- const {b,x,y}=drag,dy=e.clientY-y
- if(!drag.moved&&Math.abs(dy)<7)return
- if(!drag.moved){
-  b.setPointerCapture(e.pointerId);drag.moved=true;select(-1)
-  b.classList.add('moving')
-  drag.centers=Array.from(list.children,li=>{const r=li.getBoundingClientRect();return r.top+r.height/2})
- }
- b.style.transform='translateY('+dy+'px)'
- const p=drag.centers[drag.a]+dy,dist=drag.centers.map(c=>Math.abs(p-c))
- drag.to=dist.indexOf(Math.min(...dist))
- Array.from(list.children).forEach((li,i)=>li.classList.toggle('target',i===drag.to&&i!==drag.a))
-})
-function drop(e){
- if(!drag||e&&drag.id!==e.pointerId)return
- const {b,moved,a,to}=drag;drag=null
- if(!moved)return
- b.style.transform='';b.classList.remove('moving')
- for(const li of list.children)li.classList.remove('target')
- if(e?.type==='pointerup'){
-  if(a!==to)move(a,to,true)
-  else render()
+function observe(){
+ seen=Math.max(seen,t)
+ if(t>=s.end-.01){
+  t=s.end;playing=false
+  if(!record.viewed){
+   if(changes(p))record.runs++
+   record.viewed=true
+   if(s.win){record.won=true;record.solution=p.slice()}
+   save()
+  }
  }
 }
-window.addEventListener('pointerup',drop)
-window.addEventListener('pointercancel',drop)
-window.addEventListener('blur',()=>drop())
-$('undo').onclick=()=>{
- if(finished()||!historyStack.length)return
- record.order=historyStack.pop();save();render()
+function report(){
+ const result=t===s.end
+ const initial=!changes(p)&&result
+ $('title').textContent=result&&s.win?'Market saved!':'Save the market'
+ $('prompt').textContent=travel?(travel.old>travel.target?'Turning back time…':'Moving forward…'):initial?'Rewind, then tap a name in the village to change what happens.':
+ result&&s.win?'The water puts out the flame. The market stays open.':
+ result&&!s.wet?'The tub was dry. Match the cart and water first.':
+ result?'The tub is full. Now match the cart and lantern.':
+ changes(p)===3?'Three changes made. Tap a gold name to revise one.':
+ 'Tap a name in the village to change that moment.'
+ $('action').textContent=result&&s.win?'Share this rescue':initial?'↶  Rewind the fire':result?'↶  Rewind again':playing?'Watch the ending':'▶  Play from here'
+ $('action').disabled=!!travel
+ $('play').textContent=playing?'Ⅱ Pause':result?'▶ Replay':'▶ Play'
+ const entries=moments(s,p)
+ let active=entries.filter(e=>e.t<=t).at(-1)
+ $('chain').innerHTML=entries.map(e=>{
+  let done=seen>=e.t,mark=e.i===2||e.i===4
+  const i=e.i,a=places[i]
+  let name=mark?(i===2?'Water drop':'Falling lantern'):a.name
+  let text=e.detail
+  if(mark){
+   const at=i===2?s.water:s.fall
+   const when=i===2?s.pump:s.market
+   name=(i===2?'Water ':'Lantern ')+format(at)+(done?' · Cart '+format(when):'')
+   text=done?(e.ok?e.name+'!':e.detail):i===2?'Catch the water.':'Catch the lantern.'
+  }
+  return '<button data-actor="'+i+'" class="event '+(e===active?'now ':'')+(done&&mark?e.ok?'good':'bad':'')+'"><span class="clock">'+(mark?done?e.ok?'✓':'!':'•':format(e.t))+'</span><span><b>'+name+'</b><small>'+text+'</small></span><em>›</em></button>'
+ }).join('')
+ for(const b of $('chain').children)b.onclick=()=>edit(+b.dataset.actor)
 }
-$('hint').onclick=()=>{
- if(finished())return
- record.hint=true;save();render()
+function sync(){
+ const sig=[...moments(s,p).map(e=>t>=e.t?2:seen>=e.t?1:0),playing,!!travel,t===s.end].join()
+ if(sig!==lastUI){lastUI=sig;report()}
+ $('time').textContent=format(t)
+ $('seek').value=t
+ $('rail').style.setProperty('--progress',100*t/s.end+'%')
 }
-$('check').onclick=()=>{
- if(day!==today())return start()
- if(finished()){
-  if(playing)seek(step,false)
-  else seek(step>=0&&step<5?step:0,true)
-  return
- }
- if(record.sent.some(o=>o.join()===record.order.join()))return
- record.sent.push(record.order.slice());historyStack=[];save()
- if(finished()){render();seek(0,true)}
- else render('More than one statement fails. Try again.')
-}
-function markStep(){
- const spot=step>=0&&step<5?sounds[board.sequence[step]][1]:board.disaster[1]
- $('caption').classList.toggle('right',spot===3)
- Array.from(list.children).forEach((li,i)=>li.classList.toggle('current',i===step))
- if(finished())$('check').textContent=playing?'Pause':step>=0&&step<5?'Play from here':'Replay'
- $('where').textContent=step>=0&&step<5?'What happened  /  '+(step+1)+' of 5':board.edition.title+'  /  '+(finished()?'Aftermath':'Daily mystery')
- $('headline').textContent=step>=0&&step<5?label(step):board.disaster[0]
-}
-function seek(i,run){
- step=i;playing=run&&i<5;stepTime=performance.now()
- markStep();play(i<5?board.sequence[i]:'end')
- drawScene(board,step,stepTime,0)
-}
-$('share').onclick=async()=>{
- const result='Butterfly #'+(day-launch+1)+' · '+board.disaster[0]+'\n'+(solved(record)?record.sent.length:'X')+'/3'+(record.hint?' · Hint used':'')+'\nhttps://notagai.github.io/BUTTERFLY/'
- try{await navigator.clipboard.writeText(result);$('share').textContent='Copied!'}catch{show('Your result','<p>'+result.replaceAll('\n','<br>')+'</p>')}
-}
-function start(){
- if(dialog.open)dialog.close()
- drop();historyStack=[];selected=-1
- day=today();board=puzzle(day)
- record=read(day)||{order:board.start.slice(),sent:[],hint:false}
- step=-1;playing=false
- $('share').textContent='Share'
- const stamp=new Date(day*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
- $('date').textContent='Case '+String(day-launch+1).padStart(3,'0')+' · '+stamp
- $('scenery').src=board.edition.art+'.jpg'
- render();markStep();drawScene(board,-1,performance.now(),0)
+function paint(){
+ if(travel){
+  const z=travel
+  drawWorld(z.from,p,z.old+(z.target-z.old)*Math.max(0,Math.min(1,(performance.now()-z.start)/z.duration)),base,ghost,z.old>z.target)
+ }else drawWorld(s,p,t,base,ghost,false,t===s.end&& !playing?performance.now()/1000:0)
 }
 function frame(now){
+ const elapsed=Math.min(.12,(now-last)/1000);last=now
  if(!dialog.open&&!document.hidden){
-  const age=(now-stepTime)/1000
-  if(playing&&age>=3.3)seek(step+1,true)
-  else if(!reduced&&now-lastFrame>=42){drawScene(board,step,now,age);lastFrame=now}
+  if(travel){
+   const z=travel,q=Math.min(1,Math.max(0,(now-z.start)/z.duration))
+   t=Math.min(s.end,z.old+(z.target-z.old)*q)
+   if(q===1){t=z.target;travel=null;playing=z.resume;observe()}
+  }else if(playing){
+   const prev=t
+   t=Math.min(s.end,t+elapsed*speed)
+   if(sound){
+    for(const [k,id] of [[s.start,'whistle'],[s.clear,'cat'],[s.water,'glass'],[s.leave,'dog'],[s.fall-1,'bell'],[s.fall,s.win?'bell':'boom']]){
+     if(prev<k&&t>=k)play(id)
+    }
+   }
+   observe()
+  }
+  if(now-lastFrame>30){sync();paint();lastFrame=now}
  }
  requestAnimationFrame(frame)
 }
+function toggle(){
+ if(travel){travel=null;playing=false}
+ else if(t>=s.end)seekTo(0,true)
+ else playing=!playing
+ sync()
+}
+$('play').onclick=toggle
+$('back').onclick=()=>seekTo(0)
+$('end').onclick=()=>{travel=null;t=Math.max(0,s.fall-1.45);playing=true;observe();sync()}
+$('seek').oninput=e=>{travel=null;playing=false;t=+e.target.value;observe();sync();paint()}
+$('speed').onclick=()=>{speed=speed===2?4:speed===4?1:2;$('speed').textContent=speed+'×'}
+$('ghost').onclick=()=>{ghost=!ghost;$('ghost').setAttribute('aria-pressed',ghost);paint()}
+$('reset').onclick=()=>change(zero.slice(),-1)
+$('undo').onclick=()=>{if(historyStack.length)change(historyStack.pop(),-1,true)}
+$('hint').onclick=()=>{
+ const sol=plans.find(a=>simulate(board,a).win)
+ const i=p.findIndex((n,i)=>n!==sol[i]&&n!==0)
+ const k=i<0?sol.findIndex((n,i)=>n!==p[i]):i
+ if(k<0)return show('One more look','<p>Watch the ending to see your rescue.</p>')
+ const a=places[k]
+ record.hints++;save()
+ show('A small nudge','<p>Try the '+a.name.toLowerCase()+'. '+(sol[k]?a.choices[sol[k]-1]+' to make this happen '+(sol[k]===1?'earlier.':'later.'):'Leave it alone this time.')+'</p><button class="primary" id="go">Visit '+a.name+'</button>')
+ $('go').onclick=()=>edit(k)
+}
+$('action').onclick=async()=>{
+ if(t===s.end&&s.win){
+  const text='Butterfly #'+(day-launch+1)+' · Market saved!\n'+changes(p)+' changes · '+record.hints+' hints\nhttps://notagai.github.io/BUTTERFLY/'
+  try{await navigator.clipboard.writeText(text);$('action').textContent='Copied!'}catch{show('Rescue report','<p>'+text.replaceAll('\n','<br>')+'</p>')}
+ }else if(t===s.end)seekTo(0)
+ else if(playing)$('end').click()
+ else toggle()
+}
+function start(){
+ if(dialog.open)dialog.close()
+ day=today();board=puzzle(day);record=read(day);p=record.plan.slice()
+ base=simulate(board,zero);historyStack=[];playing=false;travel=null
+ sky.src=board.edition.art+'.jpg'
+ const date=new Date(day*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})
+ $('date').textContent='Day '+(day-launch+1)+' · '+date
+ $('chapter').textContent=board.edition.title+' · The falling lantern'
+ updatePlan()
+ t=record.viewed||!changes(p)?s.end:0
+ seen=t
+ sync();paint()
+}
 document.addEventListener('keydown',e=>{
- if(dialog.open||e.altKey||e.ctrlKey||e.metaKey||e.repeat)return
- if(e.key==='Escape')select(-1)
+ if(dialog.open||e.altKey||e.metaKey||e.ctrlKey||e.repeat)return
  if(e.key.toLowerCase()==='f'&&!full.hidden)full.click()
- if(e.key.toLowerCase()==='z'&&!finished())$('undo').click()
+ if(e.key===' '&&e.target.tagName!=='BUTTON'){e.preventDefault();toggle()}
+ if(e.key.toLowerCase()==='z')$('undo').click()
 })
-window.addEventListener('storage',e=>{if(!e.key||e.key===key(day))start()})
+window.addEventListener('storage',e=>{if(e.key===key(day)||!e.key)start()})
 function rollover(){if(day!==today())start()}
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)rollover()})
 start();setInterval(rollover,1000);requestAnimationFrame(frame)
