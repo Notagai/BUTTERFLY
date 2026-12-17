@@ -42,7 +42,7 @@ function show(title,html){
 $('close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 dialog.onclose=()=>{if(session?.state==='playing')$('word').focus()}
-$('help').onclick=()=>show('How to play','<p>Find a single word that matches every clue. For “It has pages”, “It tells a story” and “You can borrow it”, try <b>book</b> or <b>novel</b>.</p><p>Every accepted word scores points, adds one clue and refreshes the 30-second clock. Use a new word every time. Answer the seventh clue set or run out of time to finish.</p><p>Each letter earns 2–11 points. Rare letters are worth more. The button previews the score as you type. Common plurals count as the same word and score in the listed form.</p><p>Answers come from curated lists. A reasonable answer can be missing. Try another with no guess penalty.</p><p>One daily run per account, or per browser for guests. The timer keeps going if you leave. Only your generated name and total are public.</p>')
+$('help').onclick=()=>show('How to play','<p>Find a single word that matches every clue. For “It has pages”, “It tells a story” and “You can borrow it”, try <b>book</b> or <b>novel</b>.</p><p>Every accepted word scores points, adds one clue and refreshes the 30-second clock. Use a new word every time. Answer the seventh clue set or run out of time to finish.</p><p>Each letter earns 2–11 points. Rare letters are worth more. The button previews the score as you type. Common plurals count as the same word and score in the listed form.</p><p>Answers come from curated lists. A reasonable answer can be missing. Try another with no guess penalty.</p><p>One daily run per account, or per browser for guests. The timer keeps going if you leave. Your username and total appear publicly. Guests use generated names.</p>')
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('sound').onclick=()=>{
@@ -50,7 +50,7 @@ $('sound').onclick=()=>{
  $('mute').setAttribute('d',muted?'m17 10 5 5m0-5-5 5':'M17 8q4 4 0 8m3-11q7 7 0 14');ping(true)}catch{$('sound').hidden=true}
 }
 function table(d){
- const rows=d.rows.map(r=>'<div class="entry '+(r.me?'me':'')+'"><span>#'+r.rank+'</span><span>'+r.name+(r.me?' (you)':'')+'</span><b>'+r.score+'</b></div>').join('')
+ const rows=d.rows.map(r=>'<div class="entry '+(r.me?'me':'')+'"><span>#'+r.rank+'</span><span>'+r.name.replace(/[^a-z0-9_ ]/gi,'')+(r.me?' (you)':'')+'</span><b>'+r.score+'</b></div>').join('')
  return '<div class="heading">Daily leaderboard <span>'+d.total+' runs</span></div><div class="rows">'+(rows||'<p>No finished runs yet.</p>')+'</div>'
 }
 $('board').onclick=async()=>{
@@ -86,14 +86,14 @@ function draw(d,previous){
    $('clues').innerHTML=d.clues.map((text,i)=>'<li class="'+(i===n-1&&n>3?'fresh':'')+'"><span>0'+(i+1)+'</span>'+text+'</li>').join('')
    $('used').innerHTML=chips(d)
    $('word').value=''
-   if(previous?.state==='playing')ping(true)
+   if(previous?.state==='playing'){ping(true);celebrate()}
   }
   $('message').textContent=d.error||''
   if(d.error){ping(false);$('word').select()}
   $('word').focus({preventScroll:true})
   preview();clock()
  }else{
-  if(previous?.state==='playing')ping(d.words.length===5)
+  if(previous?.state==='playing'){ping(d.words.length===5);celebrate()}
   $('outcome').textContent=d.words.length===5?'ALL 7 CLUES · FLIGHT COMPLETE':'TIME’S UP · FLIGHT COMPLETE'
   $('score').textContent=d.score+' points'
   $('scored').innerHTML=chips(d)
@@ -164,3 +164,19 @@ function clock(){
 }
 addEventListener('visibilitychange',()=>{if(!document.hidden&&session&&!waiting)sync('state')})
 setInterval(clock,90);init()
+
+function celebrate(){
+ if(reduced)return
+ const target=$('game').hidden?$('score'):$('total')
+ target.animate([{transform:'scale(1)'},{transform:'scale(1.18)',color:'#fff'},{transform:'scale(1)'}],{duration:400})
+ const b=target.getBoundingClientRect()
+ for(let i=0;i<14;i++){
+  const bit=document.createElement('i')
+  bit.className='spark'
+  bit.style.left=b.left+b.width/2+'px';bit.style.top=b.top+b.height/2+'px'
+  bit.style.background=['#ffcc77','#7ef8dc','#fff4d1'][i%3]
+  document.body.append(bit)
+  const angle=i*Math.PI/7
+  bit.animate([{opacity:1},{transform:'translate('+Math.cos(angle)*65+'px,'+Math.sin(angle)*50+'px)',opacity:0}],{duration:410+i*14,easing:'ease-out'}).onfinish=()=>bit.remove()
+ }
+}

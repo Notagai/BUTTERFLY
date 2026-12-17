@@ -23,7 +23,7 @@ async function identity(){
 function openProfile(){
  if(!accountSession){
   const signup=arguments[0]===true
-  show(signup?'Create account':'Sign in','<form id="login"><label for="player">Username</label><input id="player" autocomplete="username" pattern="[A-Za-z0-9_]{4,20}" maxlength="20" placeholder="4–20 letters, digits or _" required><label for="password">Password</label><input id="password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" minlength="10" maxlength="72" placeholder="10+ characters" required><button class="go">'+(signup?'Create account':'Sign in')+'</button></form><p class="fine" id="reply" role="status">'+(signup?'Save your password. There is no email recovery.':'Your last seven days of scores are private. Guest runs stay separate.')+'</p><button id="switch">'+(signup?'Back to sign in':'Create account')+'</button>')
+  show(signup?'Create account':'Sign in','<form id="login"><label for="player">Username</label><input id="player" autocomplete="username" pattern="[A-Za-z0-9_]{4,20}" maxlength="20" placeholder="4–20 letters, digits or _" required><label for="password">Password</label><input id="password" type="password" autocomplete="'+(signup?'new-password':'current-password')+'" minlength="10" maxlength="72" placeholder="10+ characters" required><button class="go">'+(signup?'Create account':'Sign in')+'</button></form><p class="fine" id="reply" role="status">'+(signup?'Your username is public. Avoid real names. Save your password. There is no email recovery.':'Your last seven days of scores are private. Guest runs stay separate.')+'</p><button id="switch">'+(signup?'Back to sign in':'Create account')+'</button>')
   $('switch').onclick=()=>openProfile(!signup)
   $('login').onsubmit=async e=>{
    e.preventDefault()
@@ -44,7 +44,7 @@ function openProfile(){
   return
  }
  const items=session?.history||[]
- show('My week','<p id="who"></p><div class="heading">Last 7 days</div><div id="week"></div><p>Only today’s points and your game name appear publicly.</p><button id="signout">Sign out</button>')
+ show('My week','<p id="who"></p><div class="heading">Last 7 days</div><div id="week"></div><p>Only today’s points and your username appear publicly.</p><button id="signout">Sign out</button>')
  $('who').textContent=accountSession.user.email.split('@')[0]
  for(let i=0;i<7&&session;i++){
   const day=session.day-i,row=items.find(x=>x.day===day)
@@ -53,4 +53,4 @@ function openProfile(){
  }
  $('signout').onclick=async()=>{await authClient.auth.signOut({scope:'local'});location.reload()}
 }
-$('account').onclick=openProfile
+document.getElementById('account').onclick=()=>openProfile(false)

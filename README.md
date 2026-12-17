@@ -12,7 +12,7 @@ Each puzzle uses curated word lists. A valid English word can be missing. There 
 
 ## Daily attempts
 
-A random browser token allows one run per browser profile per Toronto day. Refreshing or closing the page does not reset the clock. Clearing site data or changing devices can create a separate identity. There are no player accounts. The service publishes generated aliases and points only.
+A random browser token allows one run per browser profile per Toronto day. Refreshing or closing the page does not reset the clock. Clearing site data or changing devices can create a separate identity. There are no player accounts. The service publishes verified usernames or generated guest aliases and points only.
 
 ## Deployment
 
