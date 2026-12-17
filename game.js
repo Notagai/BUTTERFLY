@@ -258,17 +258,7 @@ function reviewWord(d,previous){
  }
  flap(start)
  if(previous?.state==='playing'&&d.words.length>previous.words.length){
-  card.style.zIndex=51
-  const veil=$('veil'),box=card.getBoundingClientRect()
-    const scale=Math.min(1.32,innerHeight*.88/Math.max(box.height,510),innerWidth*.94/box.width)
-  const pose=s=>'scale('+s+')'
-  card.style.zIndex=51;veil.hidden=false
-  veil.style.setProperty('--shine',light)
-  const reveal=card.animate(reduced?[{transform:pose(scale)},{transform:pose(scale)}]:[
-   {transform:pose(scale*.65),opacity:0},{transform:pose(scale),opacity:1,offset:.14},
-   {transform:pose(scale),opacity:1,offset:.86},{transform:pose(.84),opacity:0}
-  ],{duration:2200,easing:'ease-in-out'})
-  reveal.onfinish=()=>{veil.hidden=true;card.style.zIndex=''}
+  if(!reduced)flightScene(species,rarity,word,points,rank,base,light)
  }
  if(!reduced&&word)receipt.animate([{opacity:.2,transform:'translateY(8px)'},{opacity:1,transform:'none'}],{duration:340})
 }
@@ -296,4 +286,79 @@ $('calendar').onclick=()=>{
   if(date===today){if(session.practice)location.reload();return}
   sync('start',{practice:date})
  })
+}
+
+function flightScene(species,rarity,word,points,rank,base,light){
+ const c=$('veil'),g=c.getContext('2d'),start=performance.now()
+ const W=c.width=Math.round(innerWidth/2),H=c.height=Math.round(innerHeight/2)
+ const size=Math.min(W/76,H/85,5),dark='#191737'
+ const clamp=x=>Math.min(1,Math.max(0,x))
+ const ease=x=>clamp(x)**2*(3-2*clamp(x))
+ const dot=(x,y,r,color)=>{g.fillStyle=color;g.fillRect(Math.round(x),Math.round(y),r,r)}
+ const pos=t=>{
+  const enter=ease(t/.36),exit=ease((t-.72)/.28)
+  return [W*(.5-.6*(1-enter)+.64*exit)+Math.sin(t*14)*W*.09*(1-enter+exit),
+    H*(.36+.5*(1-enter)-.49*exit)+Math.sin(t*15)*H*.025]
+ }
+ function butterfly(t,x,y){
+  const amplitude=1-ease((t-.28)/.15)+ease((t-.65)/.22)
+  const phase=t*48,span=.94-amplitude*(.37+.34*Math.cos(phase))+.055*Math.cos(t*21)
+  const z=size*(.36+.64*ease(t/.36)-.8*ease((t-.7)/.3))
+  g.save();g.translate(x,y);g.rotate(-.14*Math.sin(t*12)+amplitude*.65);g.scale(z,z)
+  for(const side of [-1,1]){
+   g.save();g.scale(side*span,1)
+   g.transform(1,.15*Math.sin(phase)*amplitude,0,1,0,0)
+   for(let j=-11;j<=11;j++){
+    const upper=j<2,edge=upper?Math.round(13+rank*.65-((j+7)**2)*.135):Math.round(10-(j-6)**2*.26)
+    const inner=upper?Math.max(1,-j-3):Math.max(1,j-6)
+    for(let i=inner;i<=edge;i++){
+     const vein=upper?(i-j*2)%8===0:(i+j)%6===0
+     const rim=i>=edge-2||j===-11||j===11||i===inner
+     const spot=i===edge-1&&j%3===0
+     const eye=(i-6)**2+(j-6)**2
+     let ink=spot?'#fff7ca':rim||vein?dark:i+Math.floor(t*30)%20===12?'#fff':i<6?light:base
+     if(rank>0&&eye<=5)ink=eye<=1?light:dark
+     dot(i,j,1,ink)
+    }
+   }
+   if(rank===1||rank===4)for(let k=0;k<6;k++)dot(6+k/2,9+k,1,k===5?light:dark)
+   g.restore()
+   for(let i=0;i<5;i++)dot(side*(1+i*.54),-5-i,1,dark)
+  }
+  dot(-1,-5,3,9,dark);dot(0,4,1,4,dark);dot(0,-4,1,3,light)
+  g.restore()
+ }
+ function frame(ms){
+  const t=clamp((ms-start)/2200)
+  if(t>=1){finish();return}
+  g.clearRect(0,0,W,H)
+  const alpha=ease(t/.12)*(1-ease((t-.84)/.16))
+  g.globalAlpha=alpha*.38;dot(0,0,Math.max(W,H),'#0a1035')
+  const [x,y]=pos(t)
+  const glow=g.createRadialGradient(x,y,0,x,y,size*26)
+  glow.addColorStop(0,light);glow.addColorStop(1,'transparent')
+  g.globalAlpha=alpha*.68;g.fillStyle=glow;g.fillRect(0,0,W,H)
+  for(let i=0;i<42+rank*14;i++){
+   const age=(t*3+i*.618)%1,a=i*2.4+t*2
+   const [px,py]=pos(Math.max(0,t-age*.24))
+   const radius=size*age*(10+i%25)
+   g.globalAlpha=(1-age)*alpha
+   dot(px+Math.cos(a)*radius,py+Math.sin(a)*radius+age*10,1+i%3,i%2?light:'#fffce1')
+  }
+  g.globalAlpha=1;butterfly(t,x,y)
+  g.globalAlpha=ease((t-.15)/.14)*(1-ease((t-.73)/.15))
+  g.textAlign='center';g.lineWidth=3;g.lineJoin='round';g.strokeStyle=dark
+  function caption(str,y,px,color){
+   g.font=px+'px "Jersey 10",monospace'
+   g.strokeText(str,W/2,y,W*.9);g.fillStyle=color;g.fillText(str,W/2,y,W*.9)
+  }
+  const unit=Math.min(W/13,H/13,27)
+  caption(species.toUpperCase(),H*.66,unit*1.45,'#fffce4')
+  caption(rarity.toUpperCase(),H*.75,unit,light)
+  caption(word+'  +'+points+' pts',H*.85,unit,'#ffffff')
+  requestAnimationFrame(frame)
+ }
+ function finish(){c.hidden=true;document.body.classList.remove('soaring')}
+ c.hidden=false;document.body.classList.add('soaring')
+ requestAnimationFrame(frame)
 }
