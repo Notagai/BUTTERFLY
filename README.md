@@ -16,7 +16,7 @@ A random browser token allows one run per browser profile per Toronto day. Refre
 
 ## Deployment
 
-The static game is served from the root of the gh-pages branch. The version on main matches the deployed frontend. The separate scoring API stores the current day’s results in a private Vercel Blob. The first request after midnight Toronto time replaces the previous board. No API secrets or answer lists are required in the static client.
+The static game is served from the root of the gh-pages branch. The version on main matches the deployed frontend. The separate scoring API stores the current day’s results in a private Vercel Blob. The first request after midnight Toronto time replaces the previous board. The account module supports optional Supabase email sign-in with a seven-day private score window. The feature remains hidden until both the client and API have matching public project configuration. No API secrets or answer lists are required in the static client.
 
 The initial state request does not start the clock. A player has to press Start daily flight. An active internet connection is required.
 

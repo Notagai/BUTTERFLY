@@ -112,3 +112,42 @@ dialog p{margin:14px 0}
  .playing #word,.playing #send{padding-block:6px;height:42px}
 }
 @media(prefers-reduced-motion:reduce){.fresh{animation:none}#bar{transition:none}}
+
+/* Printed pixel lettering and a quieter, flat game frame. */
+:root{--type:"Jersey 10",Consolas,monospace}
+#day,button,.heading,.entry,#outcome,#next,.meters,footer,li span,h2,#word{font-family:var(--type);font-weight:400;letter-spacing:.03em}
+#day,button,.heading,.entry,#outcome,#next,.meters{font-size:22px}
+nav button,#close{font-size:26px}
+nav button,#day,#close,button{box-shadow:0 3px #171630;background:#272746}
+#account{width:auto;min-width:76px;padding:2px 9px;font-size:22px}
+body:after{box-shadow:none}
+.panel,dialog{background:#20213e;border:3px solid #17152d;box-shadow:inset 0 0 0 2px #514f72,0 5px #16162c}
+#wordmark{margin-bottom:28px}
+#intro{max-width:465px;margin:auto}
+#intro h2,h2{font-size:38px;color:#fff2cc;line-height:1}
+#intro p{max-width:36ch;margin-inline:auto}
+#intro .points{margin-top:12px;font-size:16px;color:#d1cfdf}
+#intro #notice{font-size:14px;color:#d1cfdf}
+.go{background:#ffbe69;font-size:25px;text-transform:none;letter-spacing:.04em;box-shadow:inset 0 -4px #d58846,0 3px #15142e}
+.go:hover:enabled{background:#ffdc98}
+#start{margin-top:19px;padding:8px 16px}
+footer{background:none;font-size:20px}
+#question{font-size:29px}
+#timer,#total,.meters strong{font-weight:400;font-size:25px}
+li span{font-size:20px}
+#login{display:grid;grid-template-columns:1fr;text-align:left}
+#email{font:18px system-ui;padding:10px;width:100%;color:var(--ink);background:#fff6dd}
+#who{overflow-wrap:anywhere}
+.entry{font-size:21px}
+.entry b{font-weight:400}
+@media(max-width:600px){
+ #day{font-size:16px;padding:6px}
+ #account{min-width:0;font-size:18px;padding-inline:6px}
+ nav{gap:4px}
+ #intro h2{font-size:32px}
+ .meters,#timer,#total,.heading,#send{font-size:20px}
+ #question{font-size:25px}
+ footer{font-size:17px}
+ li{line-height:1.2}
+}
+@media(max-width:390px){#full{display:none}#day{font-size:15px}nav button{width:29px}}

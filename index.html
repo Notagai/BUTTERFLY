@@ -7,14 +7,16 @@
 <meta name="description" content="Find a new word that fits every clue. Three clues grow to seven, with 30 seconds per word and one daily score.">
 <link rel="canonical" href="https://notagai.github.io/BUTTERFLY/">
 <title>BUTTERFLY · Daily word game</title>
-<link rel="stylesheet" href="village.css?v=bloom1">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
+<link rel="stylesheet" href="village.css?v=grove2">
 </head>
 <body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <div class="screen">
 <header>
  <div id="day">DAILY FLIGHT</div>
- <nav>
+ <nav><button id="account" hidden>Sign in</button>
  <button id="sound" title="Toggle sound" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="mute" d="m17 10 5 5m0-5-5 5"/></svg></button>
  <button id="board" title="Daily leaderboard" aria-label="Leaderboard"><svg viewBox="0 0 24 24"><path d="M3 20v-8h6v8zm6 0V4h6v16zm6 0V8h6v12Z"/></svg></button>
  <button id="help" aria-label="How to play" title="How to play">?</button>
@@ -24,12 +26,10 @@
 <main>
 <h1 aria-label="Butterfly"><canvas width="570" height="76" id="wordmark"></canvas></h1>
 <section id="intro">
- <div class="strap">THE DAILY WORD FLIGHT</div>
  <div class="panel">
-  <h2>One word fits them all.</h2>
-  <p>Start with 3 clues. Each answer adds a clue.<br>Find a <b>different word</b> each time, up to 7 clues.</p>
-  <div class="rules"><strong>30s per word</strong><span>Unlimited guesses</span></div>
-  <p class="points">Longer words and rare letters score more.<br>Keep every point, even if time runs out.</p>
+  <h2>Three clues. One word.</h2>
+  <p>Find a word that fits every clue. Each answer adds a clue and resets your 30 seconds. Keep going until you match all seven clues.</p>
+  <p class="points">Unlimited guesses. Longer words and rare letters earn more.</p>
   <button class="go" id="start" disabled>Connecting…</button>
   <p class="fine" id="notice" role="status">One attempt per day</p>
  </div>
@@ -53,8 +53,8 @@
  <p id="next"></p>
 </section>
 </main>
-<footer>ONE DAILY RUN <span>✦</span> RESETS AT MIDNIGHT ET</footer>
+<footer>One run a day · Midnight ET reset</footer>
 </div>
 <dialog aria-labelledby="title"><button id="close" aria-label="Close">×</button><h2 id="title"></h2><div id="content"></div></dialog>
-<script src="sky.js?v=bloom1"></script><script src="game.js?v=bloom1"></script>
+<script src="sky.js?v=grove2"></script><script src="account.js?v=grove2"></script><script src="game.js?v=grove2"></script>
 </body></html>

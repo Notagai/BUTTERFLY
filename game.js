@@ -4,7 +4,7 @@ const dialog=document.querySelector('dialog')
 const keys='butterfly-flight-v1'
 const values=[1,3,3,2,1,4,2,4,1,8,5,1,3,1,1,3,10,1,1,1,1,4,4,8,4,10]
 let token,session,offset=0,waiting=false,locking=false,retryAt=0,audio,muted=true
-function init(){
+async function init(){
  try{
   token=localStorage.getItem(keys)
   if(!token||!/^[0-9a-f]{32}$/.test(token)){
@@ -12,10 +12,13 @@ function init(){
    localStorage.setItem(keys,token)
   }
  }catch{$('notice').textContent='Allow browser storage to save your attempt.';return}
+ await setupAccount()
  sync('state')
 }
 async function call(action,extra={}){
- const res=await fetch(api,{method:'POST',credentials:'omit',cache:'no-store',body:JSON.stringify({action,token,day:session?.day,...extra}),signal:AbortSignal.timeout(8500)})
+ const accessToken=await identity()
+ const res=await fetch(api,{method:'POST',credentials:'omit',cache:'no-store',body:JSON.stringify({action,token,accessToken,day:session?.day,...extra}),signal:AbortSignal.timeout(8500)})
+ if(res.status===401){$('account').disabled=false;throw Error('Sign in again')}
  if(!res.ok)throw Error('offline')
  const data=await res.json()
  if(!data.state||!data.now)throw Error('Invalid score response')
@@ -39,7 +42,7 @@ function show(title,html){
 $('close').onclick=()=>dialog.close()
 dialog.onclick=e=>{if(e.target===dialog)dialog.close()}
 dialog.onclose=()=>{if(session?.state==='playing')$('word').focus()}
-$('help').onclick=()=>show('How to play','<p>Find a single word that matches every clue. For “It has pages”, “It tells a story” and “You can borrow it”, try <b>book</b> or <b>novel</b>.</p><p>Every accepted word scores points, adds one clue and refreshes the 30-second clock. Use a new word every time. Answer the seventh clue set or run out of time to finish.</p><p>Each letter earns 2–11 points. Rare letters are worth more. The button previews the score as you type. Common plurals count as the same word and score in the listed form.</p><p>Answers come from curated lists. A reasonable answer can be missing. Try another with no guess penalty.</p><p>One daily attempt per browser. The timer keeps going if you leave. Only your generated name and total are public.</p>')
+$('help').onclick=()=>show('How to play','<p>Find a single word that matches every clue. For “It has pages”, “It tells a story” and “You can borrow it”, try <b>book</b> or <b>novel</b>.</p><p>Every accepted word scores points, adds one clue and refreshes the 30-second clock. Use a new word every time. Answer the seventh clue set or run out of time to finish.</p><p>Each letter earns 2–11 points. Rare letters are worth more. The button previews the score as you type. Common plurals count as the same word and score in the listed form.</p><p>Answers come from curated lists. A reasonable answer can be missing. Try another with no guess penalty.</p><p>One daily run per account, or per browser for guests. The timer keeps going if you leave. Only your generated name and total are public.</p>')
 $('full').hidden=!document.fullscreenEnabled
 $('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen()
 $('sound').onclick=()=>{
@@ -69,10 +72,10 @@ function draw(d,previous){
  goal=(d.words?.length||0)/5
  $('day').textContent='FLIGHT #'+String(d.number).padStart(3,'0')+' · '+new Date(d.day*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).toUpperCase()
  $('intro').hidden=d.state!=='ready';$('results').hidden=d.state!=='over';$('game').hidden=!active
- $('board').disabled=$('help').disabled=active
+ $('account').disabled=$('board').disabled=$('help').disabled=active
  if(d.state==='ready'){
-  $('start').textContent='Start daily flight'
-  $('notice').textContent='Playing as '+d.name
+  $('start').textContent='Play today'
+  $('notice').textContent=''+d.name
  }else if(active){
   const n=d.clues.length
   $('progress').textContent=n+' / 7 CLUES'
