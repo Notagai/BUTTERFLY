@@ -164,3 +164,6 @@ li span{font-size:20px}
  @keyframes reveal{from{opacity:.35;transform:translateX(-9px);background:#2d625e}}
 }
 .entry span+span{overflow-wrap:anywhere}
+
+.playing #day,.over #day{color:#ffdf92;border-bottom:2px solid #ffb45a}
+footer{background:#151835bf;padding:3px 12px}

@@ -69,8 +69,12 @@ function draw(d,previous){
  if(dialog.open&&d.state!==previous?.state)dialog.close()
  session=d
  document.body.className=d.state
- goal=(d.words?.length||0)/5
+ goal=Math.max(0,Math.min(1,(d.score||0)/100))
  $('day').textContent='FLIGHT #'+String(d.number).padStart(3,'0')+' · '+new Date(d.day*86400000).toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'}).toUpperCase()
+ if(d.state!=='ready'){
+  const zone=['MEADOW','CLOUDS','SUNSET','TWILIGHT','ORBIT'][Math.floor(goal*4)]
+  $('day').textContent=zone+' · '+Math.round(goal*100)+' KM'
+ }
  $('intro').hidden=d.state!=='ready';$('results').hidden=d.state!=='over';$('game').hidden=!active
  $('account').disabled=$('board').disabled=$('help').disabled=active
  if(d.state==='ready'){

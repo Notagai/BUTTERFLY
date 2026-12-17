@@ -35,27 +35,54 @@ function wing(x,y,f,s=1,blue=false){
 function aerial(t){
  const w=screenCanvas.width,h=screenCanvas.height,u=height
  const grad=pen.createLinearGradient(0,0,0,h)
- const blend=(a,b)=>'rgb('+a.map((v,i)=>Math.round(v+(b[i]-v)*u)).join(',')+')'
- grad.addColorStop(0,blend([68,165,208],[25,17,65]))
- grad.addColorStop(.54,blend([166,226,235],[73,57,131]))
- grad.addColorStop(1,blend([255,196,116],[227,117,148]))
+ const stops=[
+  [[68,165,208],[166,226,235],[255,196,116]],
+  [[48,96,186],[154,202,248],[255,224,182]],
+  [[66,44,130],[238,123,153],[255,204,103]],
+  [[14,11,58],[66,47,125],[241,119,149]],
+  [[4,5,24],[13,14,53],[46,49,114]]
+ ]
+ const k0=Math.min(3,Math.floor(u*4)),p=u*4-k0
+ const blend=(a,b,v=u)=>'rgb('+a.map((n,i)=>Math.round(n+(b[i]-n)*v)).join(',')+')'
+ ;[0,.54,1].forEach((pos,i)=>grad.addColorStop(pos,blend(stops[k0][i],stops[k0+1][i],p)))
  pen.fillStyle=grad;pen.fillRect(0,0,w,h)
- const sunX=.79*w,sunY=h*(.18+.53*u)
+ const sunX=.79*w,sunY=h*(.18+1.18*u*u)
  for(let i=-15;i<=15;i++){
   const n=Math.round(Math.sqrt(225-i*i))
   pixel(sunX-n,sunY+i,n*2,1,i>6?'#ffe193':'#fff4bb')
  }
  let seed=81273
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
- for(let j=0;j<130;j++){
-  let x=rand()*w,y=rand()*h
-  pen.globalAlpha=u*(.7+.3*Math.sin(j+t*2))
+ for(let j=0;j<240;j++){
+  let x=rand()*w,y=(rand()*h+u*h*.28)%h
+  pen.globalAlpha=Math.max(0,(u-.32)/.68)*(.7+.3*Math.sin(j+t*2))
   pixel(x,y,1,1,'#fffade')
   if(j%9===0){pixel(x-1,y,3,1,'#fff7d8');pixel(x,y-1,1,3,'#fff7d8')}
  }
  pen.globalAlpha=1
+ if(u>.58){
+  const rise=(u-.58)/.42
+  const cx=w*.125,cy=h*(.17-.35*(1-rise)),r=Math.min(19,Math.floor(w*.063))
+  const ring=(a,b)=>{for(let i=a;i<b;i++){
+   const x=i/(r*1.65),y=Math.sqrt(Math.max(0,1-x*x))*r*.27
+   pixel(cx+i,cy-i*.32+(a<0?-y:y),2,2,'#ffd790')
+  }}
+  ring(-Math.floor(r*1.65),Math.ceil(r*1.65))
+  for(let i=-r;i<=r;i++){
+   const m=Math.round(Math.sqrt(r*r-i*i))
+   pixel(cx-m,cy+i,2*m+1,1,i>r*.35?'#934f98':i>0?'#e27b93':i<-r*.5?'#ffdaac':'#ff9d80')
+  }
+  ring(0,Math.ceil(r*1.65))
+  for(let i=-Math.floor(r*1.65);i<0;i++)
+   pixel(cx+i,cy-i*.32+Math.sqrt(1-(i/(r*1.65))**2)*r*.27,2,2,'#fff2c2')
+  for(let x=0;x<w;x+=2){
+   const y=Math.round(h*(1.22-.47*rise+.52*(x/w-.5)**2))
+   ;['#333888','#315abc','#4baaf5','#b7ffff','#51c9ff','#236aca','#183b94','#142864'].forEach((c,i)=>pixel(x,y+[-12,-8,-4,-1,1,4,10,22][i],2,h,c))
+   if(Math.sin(x*.06)+Math.sin(x*.17)>0)pixel(x,y+6+Math.sin(x*.09)*2,2,2,'#86dbfc')
+  }
+ }
  for(let j=0;j<13;j++){
-  const a=(rand()*(w+135)+t*(1+j%3)*.85)%(w+135)-70,b=rand()*h*.75+u*65
+  const a=(rand()*(w+135)+t*(1+j%3)*.85)%(w+135)-70,b=rand()*h*.75+h*1.45*u*u
   for(let z=0;z<6;z++){
    let x=a+rand()*55,hh=Math.floor(rand()*6)*2+2
    pixel(x,b-hh,22,hh,blend([252,244,219],[156,123,182]))
@@ -66,7 +93,7 @@ function aerial(t){
  for(let k=0;k<5;k++){
   for(let i=0;i<w;i+=2){
    let v=6*Math.sin(i*.074+k)+10*Math.sin(i*.032+k*3)+4*Math.sin(i*.147)
-   let y=Math.floor(h*(.72+k*.057+.42*u)+v*(1-k*.13))
+   let y=Math.floor(h*(.72+k*.057+1.18*u)+v*(1-k*.13))
    if(k>=2&&rand()<.19){
     let l=5+rand()*12
     for(let q=0;q<5;q++)pixel(i-q,y-l+q*l/5,2*q+1,Math.ceil(l/5)+1,rows[k])
@@ -75,7 +102,7 @@ function aerial(t){
   }
  }
  for(let j=0;j<w/2;j++){
-  const x=rand()*w,y=h-rand()*h*.088+u*64
+  const x=rand()*w,y=h-rand()*h*.088+u*h
   pixel(x,y,1,20,'#183741')
   if(j%3===0){pixel(x-1,y,3,3,j%2?'#ffb259':'#f98578');pixel(x,y+1,1,1,'#fff7ce')}
  }
@@ -97,7 +124,7 @@ function size(){
 function fly(now){
  if(now-previous>=65){
   previous=now
-  height=reduced?goal:height+(goal-height)*.12
+  height=reduced?goal:Math.abs(goal-height)<.002?goal:height+(goal-height)*.085
   if(!document.hidden)aerial(reduced?0:now/1000)
  }
  requestAnimationFrame(fly)
