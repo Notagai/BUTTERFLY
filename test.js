@@ -1,41 +1,62 @@
 const assert=require('node:assert/strict')
-const {puzzle,coverage,today,resetAt,launch,boards}=require('./engine.js')
-const seen=new Set(),pool=boards()
-assert.equal(pool.length,3840)
-let tested=0
-for(let index=0;index<pool.length;index++){
- const day=launch+index
- const {links,solution}=puzzle(day)
- assert.deepEqual(links,pool[index].links)
- assert(!seen.has(links.join('')))
- seen.add(links.join(''))
- links.forEach((to,i)=>{
-  assert(Number.isInteger(to)&&to>=0&&to<6)
-  assert(to!==i&&links[to]!==i)
-  assert(links.filter(j=>j===i).length<=2)
- })
- let wins=[]
- for(let bits=0;bits<64;bits++){
-  const picks=links.map((_,i)=>i).filter(i=>bits&(1<<i))
-  if(picks.length!==3)continue
-  const count=new Set(picks.flatMap(i=>[i,links[i]])).size
-  const actual=coverage(links,picks)
-  assert.equal(actual.count,count)
-  assert.equal(actual.win,count===6)
-  if(count===6)wins.push(picks)
-  tested++
+const {puzzle,paths,orders,holds,ids,launch,today,resetAt,sounds}=require('./engine.js')
+// Cross-check the predicates against the words shown on screen.
+function agrees([type,a,b,c],o){
+ const x=o.indexOf(a),y=o.indexOf(b),z=o.indexOf(c)
+ switch(type){
+ case 'before':return y>x
+ case 'next':return o[y-1]===a
+ case 'between':return o.slice(Math.min(y,z)+1,Math.max(y,z)).includes(a)
+ case 'at':return o[b]===a
+ case 'adj':return o[x+1]===b||o[x-1]===b
+ case 'half':return (b?o.slice(-2):o.slice(0,2)).includes(a)
+ case 'gap':return o.slice(Math.min(x,y)+1,Math.max(x,y)).length===c-1
+ case 'both':return Math.min(y,z)>x
+ case 'later':return Math.max(y,z)<x
+ default:throw Error(type)
  }
- assert.deepEqual(wins,[solution])
- for(const a of solution)for(const b of solution)if(a!==b){
-  const c=solution.find(i=>i!==a&&i!==b)
-  assert.equal(coverage(links,[a]).count,2)
-  assert.equal(coverage(links,[a,b]).count,4)
-  assert(coverage(links,[a,b,c]).win)
- }
- assert.equal(today(resetAt(day)-1),day)
- assert.equal(today(resetAt(day)),day+1)
 }
-assert.equal(tested,76800)
+const cases=new Set()
+assert.equal(orders.length,120)
+assert.equal(new Set(orders.map(x=>x.join())).size,120)
+for(let d=launch;d<launch+paths.length;d++){
+ const b=puzzle(d)
+ assert.equal(new Set(b.sequence).size,5)
+ assert(b.sequence.every(x=>sounds[x]))
+ assert.equal(new Set(b.witnesses).size,5)
+ assert.equal(b.story.length,6)
+ assert(b.story.every(Boolean))
+ assert.notEqual(b.confirm,b.liar)
+ assert.equal(b.clues.length,5)
+ assert.equal(b.clues.filter(s=>!agrees(s,ids)).length,1)
+ assert(!agrees(b.clues[b.liar],ids))
+ cases.add(b.sequence.join())
+ let near=new Set(),wins=[]
+ for(const o of orders){
+  const fails=[]
+  b.clues.forEach((s,i)=>{
+   const ok=agrees(s,o)
+   assert.equal(holds(s,o),ok)
+   if(!ok)fails.push(i)
+  })
+  assert(fails.length>=1)
+  if(fails.length===1)wins.push(o)
+  if(fails.length===2&&fails.includes(b.liar))near.add(fails.find(x=>x!==b.liar))
+ }
+ assert.deepEqual(wins,[ids])
+ assert.equal(near.size,4)
+ assert.notDeepEqual(b.start,ids)
+ for(const i of ids)for(const j of ids){
+  const drag=b.start.slice(),swap=b.start.slice()
+  drag.splice(j,0,...drag.splice(i,1))
+  ;[swap[i],swap[j]]=[swap[j],swap[i]]
+  assert.notEqual(swap.join(),ids.join())
+  assert.notEqual(drag.join(),ids.join())
+ }
+ assert.equal(today(resetAt(d)-1),d)
+ assert.equal(today(resetAt(d)),d+1)
+}
+assert.equal(cases.size,paths.length)
 assert.equal(today(Date.parse('2026-12-16T05:00:00Z')),launch)
-assert.equal(today(Date.parse('2027-07-03T04:00:00Z')),Date.UTC(2027,6,3)/86400000)
-console.log('PASS',seen.size,'unique boards,',tested,'triples, all winning orders and Toronto midnights')
+assert.deepEqual(puzzle(launch),puzzle(launch))
+console.log('PASS',cases.size,'distinct cases,',cases.size*120,'orders, one possible timeline and one liar per case')

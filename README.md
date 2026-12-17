@@ -1,26 +1,28 @@
 # BUTTERFLY
 
-[Play the daily puzzle](https://notagai.github.io/BUTTERFLY/)
+[Play today's mystery](https://notagai.github.io/BUTTERFLY/)
 
-Pick three signs that use all six building names once. Each butterfly protects the two roofs on its sign. Your third pick checks the answer. A check mark shows a protected roof, a number shows an overlap, and an exclamation mark shows a missed roof.
+Five sounds led to a disaster. Four witnesses remember the order correctly. One is lying. Drag sounds into order or tap two to swap, then use **Check order**. There are three guesses. A hint confirms one truthful witness. Sound is optional.
 
-Tap a gold sign to take back a butterfly or use Undo. Hint suggests one move. You can play at your own pace and retry as often as you like. Press F for full screen where available or Z to undo.
+After a win or the third miss, the game reveals the false statement and plays the chain of events from the butterfly to the disaster. Choose any step to revisit it. The game supports keyboard selection with Tab and Enter, Z to undo and F for full screen where available.
 
-## Daily puzzle
+## Daily generation
 
-Everyone gets the same puzzle at midnight in Toronto. The deck contains 3,840 distinct boards. Each has exactly one winning set of three signs, in any order. Progress, hints and tries stay in local browser storage. Previous village wins count toward streaks. Unfinished plans from older game modes do not transfer.
+Everyone gets the same case at midnight in Toronto. Each of 6,066 sound sequences uses five distinct sounds with a written cause and effect between each pair. The sequence deck cycles after that, with clues generated from the day. A case has 120 possible orders. Only one fits exactly four statements. None fits all five. Starting orders always need more than one drag or swap.
+
+Progress and guesses use local browser storage. Previous game wins can count toward streaks, but unfinished puzzles from previous versions do not transfer. The game runs entirely in the browser, so clearing its data can reset attempts.
 
 ## Development
 
-Open `index.html` directly or serve this directory with a static HTTP server. There is no build step.
+Open `index.html` or serve this folder with a static HTTP server. No build step or dependencies are required.
 
-- `engine.js` generates the deck and checks roof coverage.
-- `game.js` handles input, feedback, daily progress and sound.
-- `town.js` and `sprites.js` animate the butterflies, weather and impacts on the illustrated map.
-- `village.css` lays out the map and sidebar.
+- `engine.js` generates the mysteries, clues and narratives.
+- `game.js` handles controls, daily progress, sounds and replays.
+- `town.js` and `sprites.js` draw the portraits, sound icons and animated scenes.
+- `village.css` handles the layout.
 
-Run `node test.js` to check all 76,800 three-sign combinations against an independent solver, every winning order and the daily reset times.
+Run `node test.js` to check the first full deck, including every timeline, clue consistency, single-move shortcuts and Toronto calendar boundaries.
 
 ## Publishing
 
-GitHub Pages serves the root of the `gh-pages` branch. After testing a release on `main`, fast-forward `gh-pages` to the tested commit with `git push origin main:gh-pages`. All assets use relative paths.
+GitHub Pages serves the root of `gh-pages`. After testing a release on `main`, fast-forward `gh-pages` with `git push origin main:gh-pages`. Assets use relative paths.

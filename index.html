@@ -5,48 +5,42 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#171522">
 <link rel="canonical" href="https://notagai.github.io/BUTTERFLY/">
-<meta name="description" content="Place three butterflies to protect six rooftops from falling sparks. A new logic puzzle every midnight in Toronto.">
-<title>Butterfly · The daily village puzzle</title>
-<link rel="stylesheet" href="village.css?v=wings4">
+<meta name="description" content="Five sounds. Five witnesses. One lie. Solve a daily mystery and watch a butterfly set off a disaster.">
+<title>Butterfly · A daily mystery</title>
+<link rel="stylesheet" href="village.css?v=echo1">
 </head>
 <body><main>
 <header><div class="brand"><svg aria-hidden="true" viewBox="0 0 76 65"><g id="wing" stroke="#ffc774" stroke-width="1.5" fill="#ee844b"><path d="M37 34Q25 8 3 8Q3 32 19 35Q4 53 23 57Q34 57 37 34Z"/><path fill="#3c2537" d="M33 33Q16 17 9 15Q11 31 33 33M32 37Q17 37 17 48Q29 54 32 37"/><path fill="none" d="M37 27Q36 13 27 6"/><circle cx="26" cy="5" r="2"/></g><use href="#wing" transform="translate(76)scale(-1 1)"/><ellipse cx="38" cy="34" rx="2" ry="13" fill="#ffdb7b"/></svg>
-<div><h1>Butterfly</h1><div id="date" class="meta"></div></div></div>
-
+<h1>Butterfly</h1><span id="date"></span></div>
 <nav>
- <button id="sound" aria-label="Toggle sound" aria-pressed="false" title="Sound off">♫</button>
- <button id="stats">Stats</button>
- <button id="help" aria-label="How to play">?</button>
- <button id="full" title="Full screen (F)" aria-label="Full screen"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
+<button id="sound" title="Turn sound on" aria-label="Sound" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 9h4l6-5v16l-6-5H3Z"/><path id="mute" d="m17 10 5 5m0-5-5 5"/></svg></button>
+<button id="stats" aria-label="Statistics" title="Statistics"><svg viewBox="0 0 24 24"><path d="M3 20v-8h6v8zm6 0V4h6v16zm6 0V8h6v12Z"/></svg></button>
+<button id="help" aria-label="How to play" title="How to play">?</button>
+<button id="full" title="Full screen (F)" aria-label="Full screen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M21 15V21H15"/></svg></button>
 </nav></header>
-<section class="board" aria-label="Today's village">
-<div id="map">
- <img id="scenery" alt="Six landmarks in a mountain village">
- <canvas id="town" width="1500" height="844" aria-hidden="true"></canvas>
+<div class="case">
+ <section class="scene" aria-label="The scene">
+  <img id="scenery" alt="">
+  <canvas id="town" width="1500" height="844" aria-hidden="true"></canvas>
+  <div id="caption"><div class="label" id="where"></div><h2 id="headline"></h2></div>
+ </section>
+ <section class="notes">
+  <div class="row"><h2>Witnesses</h2><strong id="rule">One is lying</strong></div>
+  <div id="statements"></div>
+ </section>
 </div>
-<div id="status" role="status"></div>
-</section>
-<aside aria-label="Your butterflies">
- <div class="top">
-  <div id="phase" class="meta"></div>
-  <h2 id="headline">Save all six roofs</h2>
-  <p id="lead">Tap 3 buildings. Each butterfly protects <b>both roofs</b> on its sign.</p>
- </div>
- <div id="slots" aria-label="Butterfly routes"></div>
- <div id="feedback"></div>
- <div class="actions">
-  <button id="undo">Undo</button>
-  <button id="reset">Reset</button>
-  <button id="hint">Hint</button>
-  <button id="share" class="primary" hidden>Share result</button>
-  <button id="replay" hidden>Replay</button>
- </div>
- <div id="under"><span id="tries"></span><span>Next puzzle in <b id="next"></b></span></div>
+<aside>
+ <div class="row"><h2 id="title">Your timeline</h2><button id="hint">Hint</button></div>
+ <p id="lead">Put the five sounds in order, from first to last.</p>
+ <div id="arrange">Drag a sound or tap two to swap.</div>
+ <ol id="list" aria-label="Sound order"></ol>
+ <div class="row" id="info"><div id="status" role="status"></div><button id="undo">Undo</button></div>
+ <div class="actions"><button id="check">Check order</button><button id="share" hidden>Share</button></div>
 </aside>
 </main>
-<dialog aria-labelledby="title"><button id="close" aria-label="Close">×</button><div id="panel"></div></dialog>
-<script src="engine.js?v=wings4"></script>
-<script src="sprites.js?v=wings4"></script>
-<script src="town.js?v=wings4"></script>
-<script src="game.js?v=wings4"></script>
+<dialog aria-labelledby="dialogTitle"><button id="close" aria-label="Close">×</button><div id="panel"></div></dialog>
+<script src="engine.js?v=echo1"></script>
+<script src="sprites.js?v=echo1"></script>
+<script src="town.js?v=echo1"></script>
+<script src="game.js?v=echo1"></script>
 </body></html>
